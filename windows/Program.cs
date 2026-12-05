@@ -71,13 +71,6 @@ internal sealed class StudioWindow : Form
                     loading.Visible = true; loading.BringToFront();
                 }
             };
-            browser.CoreWebView2Controller.AcceleratorKeyPressed += (_, args) =>
-            {
-                if (args.KeyEventKind != CoreWebView2KeyEventKind.KeyDown && args.KeyEventKind != CoreWebView2KeyEventKind.SystemKeyDown) return;
-                if (args.VirtualKey == (uint)Keys.F11) { args.Handled = true; BeginInvoke((Action)(() => SetFullScreen(!full))); }
-                if (args.VirtualKey == (uint)Keys.F5) { args.Handled = true; BeginInvoke((Action)(() => core.Reload())); }
-                if (args.VirtualKey == (uint)Keys.Escape && full && !core.ContainsFullScreenElement) { args.Handled = true; BeginInvoke((Action)(() => SetFullScreen(false))); }
-            };
             core.Navigate(Home.AbsoluteUri);
         }
         catch (WebView2RuntimeNotFoundException)
