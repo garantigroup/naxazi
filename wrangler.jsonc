@@ -1,0 +1,13 @@
+{
+  "name": "naxazi",
+  "main": "cloudflare/worker.js",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "garanti-naxazi"
+    }
+  ]
+}
