@@ -12,7 +12,7 @@ const schema=[
 ];
 let ready;
 async function init(db){if(!ready)ready=db.batch(schema.map(s=>db.prepare(s))).catch(e=>{ready=null;throw e});await ready;}
-async function auth(req,env){
+async function basicAuth(req,env){
   const secret=env.GARANTI_PASSWORD;
   if(typeof secret!=="string"||secret.length<12)return false;
   const value=req.headers.get("Authorization")||"";
@@ -24,6 +24,31 @@ async function auth(req,env){
     if(typeof crypto.subtle.timingSafeEqual==="function")return crypto.subtle.timingSafeEqual(a,b);
     let diff=0;const x=new Uint8Array(a),y=new Uint8Array(b);for(let i=0;i<x.length;i++)diff|=x[i]^y[i];return diff===0;
   }catch{return false}
+}
+const SESSION_COOKIE="__Host-garanti_session",SESSION_SECONDS=86400;
+function base64url(bytes){return btoa(String.fromCharCode(...bytes)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");}
+async function sessionKey(env){
+  // Domain-separated HMAC key derived from the existing runtime secret; rotation invalidates sessions.
+  const raw=await crypto.subtle.digest("SHA-256",encoder.encode("GARANTI/session/v1\0"+(env.GARANTI_USERNAME||"garanti")+"\0"+env.GARANTI_PASSWORD));
+  return crypto.subtle.importKey("raw",raw,{name:"HMAC",hash:"SHA-256"},false,["sign","verify"]);
+}
+async function createSession(env){
+  const exp=Math.floor(Date.now()/1000)+SESSION_SECONDS;
+  const payload=exp+"."+base64url(crypto.getRandomValues(new Uint8Array(24)));
+  const sig=base64url(new Uint8Array(await crypto.subtle.sign("HMAC",await sessionKey(env),encoder.encode(payload))));
+  return SESSION_COOKIE+"="+payload+"."+sig+"; Max-Age="+SESSION_SECONDS+"; Path=/; Secure; HttpOnly; SameSite=Strict";
+}
+async function validSession(req,env){
+  const value=(req.headers.get("Cookie")||"").split(";").map(v=>v.trim()).find(v=>v.startsWith(SESSION_COOKIE+"="))?.slice(SESSION_COOKIE.length+1);
+  if(!value)return false;
+  const m=value.match(/^(\d{10})\.([A-Za-z0-9_-]{32})\.([A-Za-z0-9_-]{43})$/);
+  if(!m)return false;
+  const now=Math.floor(Date.now()/1000),exp=Number(m[1]);
+  if(exp<=now||exp>now+SESSION_SECONDS)return false;
+  try{
+    const sig=Uint8Array.from(atob(m[3].replace(/-/g,"+").replace(/_/g,"/")+"="),c=>c.charCodeAt(0));
+    return await crypto.subtle.verify("HMAC",await sessionKey(env),sig,encoder.encode(m[1]+"."+m[2]));
+  }catch{return false;}
 }
 const validId=id=>typeof id==="string"&&/^[A-Za-z0-9_-]{1,120}$/.test(id);
 async function project(req){
@@ -65,12 +90,14 @@ async function handle(req,env){
   const url=new URL(req.url),path=url.pathname,m=req.method;
   if(path==="/healthz")return response({ok:true,configured:Boolean(env.DB&&env.GARANTI_PASSWORD?.length>=12),databaseBound:Boolean(env.DB),passwordConfigured:Boolean(typeof env.GARANTI_PASSWORD==="string"&&env.GARANTI_PASSWORD.length>=12)});
   if(!env.GARANTI_PASSWORD||env.GARANTI_PASSWORD.length<12)return response({error:"Configure GARANTI_PASSWORD secret (minimum 12 characters) in Worker settings."},503);
-  if(!await auth(req,env))return response({error:"Authentication required"},401,{"WWW-Authenticate":'Basic realm="GARANTI Studio", charset="UTF-8"'});
+  const session=await validSession(req,env);
+  const basic=!session&&await basicAuth(req,env);
+  if(!session&&!basic)return response({error:"Authentication required"},401,{"WWW-Authenticate":'Basic realm="GARANTI Studio", charset="UTF-8"'});
   if(!["GET","HEAD"].includes(m)){
     if(req.headers.get("X-Naxazi-Request")!=="1"||(req.headers.has("Origin")&&req.headers.get("Origin")!==url.origin)||!["same-origin","none"].includes(req.headers.get("Sec-Fetch-Site")||"same-origin"))fail(403,"Cross-origin request denied");
   }
   if((path==="/"||path==="/index.html")&&m==="GET"){
-    return new Response(html.replace("<script>\n'use strict';",'<script src="/server-client.js"></script>\n<script>\n\'use strict\';'),{headers:{...headers,"Content-Type":"text/html; charset=utf-8"}});
+    return new Response(html.replace("<script>\n'use strict';",'<script src="/server-client.js"></script>\n<script>\n\'use strict\';'),{headers:{...headers,"Content-Type":"text/html; charset=utf-8",...(basic?{"Set-Cookie":await createSession(env)}:{})}});
   }
   if(path==="/server-client.js"&&m==="GET")return new Response(client,{headers:{...headers,"Content-Type":"text/javascript; charset=utf-8"}});
   if(!env.DB)fail(503,"Bind D1 database as DB in Worker settings");
