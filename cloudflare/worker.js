@@ -63,7 +63,7 @@ async function write(db,r,rev){
 }
 async function handle(req,env){
   const url=new URL(req.url),path=url.pathname,m=req.method;
-  if(path==="/healthz")return response({ok:true,configured:Boolean(env.DB&&env.GARANTI_PASSWORD?.length>=12)});
+  if(path==="/healthz")return response({ok:true,configured:Boolean(env.DB&&env.GARANTI_PASSWORD?.length>=12),databaseBound:Boolean(env.DB),passwordConfigured:Boolean(typeof env.GARANTI_PASSWORD==="string"&&env.GARANTI_PASSWORD.length>=12)});
   if(!env.GARANTI_PASSWORD||env.GARANTI_PASSWORD.length<12)return response({error:"Configure GARANTI_PASSWORD secret (minimum 12 characters) in Worker settings."},503);
   if(!await auth(req,env))return response({error:"Authentication required"},401,{"WWW-Authenticate":'Basic realm="GARANTI Studio", charset="UTF-8"'});
   if(!["GET","HEAD"].includes(m)){
