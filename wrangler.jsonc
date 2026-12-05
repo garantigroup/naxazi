@@ -9,5 +9,8 @@
       "binding": "DB",
       "database_name": "garanti-naxazi"
     }
+  ],
+  "compatibility_flags": [
+    "nodejs_compat"
   ]
 }

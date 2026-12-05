@@ -1,5 +1,8 @@
 import html from "../index.html";
 import client from "../server/client.js.txt";
+import {passkeyRoute} from "./passkeys.js";
+import passkeyUI from "./passkey-ui.js.txt";
+import loginPage from "./login.html";
 const MAX=24*1024*1024, CHUNK=450000;
 const encoder=new TextEncoder();
 const headers={"Cache-Control":"no-store","X-Content-Type-Options":"nosniff","X-Frame-Options":"DENY","Referrer-Policy":"no-referrer","Content-Security-Policy":"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"};
@@ -92,12 +95,17 @@ async function handle(req,env){
   if(!env.GARANTI_PASSWORD||env.GARANTI_PASSWORD.length<12)return response({error:"Configure GARANTI_PASSWORD secret (minimum 12 characters) in Worker settings."},503);
   const session=await validSession(req,env);
   const basic=!session&&await basicAuth(req,env);
-  if(!session&&!basic)return response({error:"Authentication required"},401,{"WWW-Authenticate":'Basic realm="GARANTI Studio", charset="UTF-8"'});
+  if(path==="/passkeys.js"&&m==="GET")return new Response(passkeyUI,{headers:{...headers,"Content-Type":"text/javascript; charset=utf-8"}});
+  if(path.startsWith("/auth/"))return passkeyRoute(req,env,{response,fail,createSession,basicAuth,authenticated:session||basic});
+  if(!session&&!basic){
+    if((path==="/"||path==="/index.html")&&m==="GET")return new Response(loginPage,{headers:{...headers,"Content-Type":"text/html; charset=utf-8"}});
+    return response({error:"Authentication required"},401);
+  }
   if(!["GET","HEAD"].includes(m)){
     if(req.headers.get("X-Naxazi-Request")!=="1"||(req.headers.has("Origin")&&req.headers.get("Origin")!==url.origin)||!["same-origin","none"].includes(req.headers.get("Sec-Fetch-Site")||"same-origin"))fail(403,"Cross-origin request denied");
   }
   if((path==="/"||path==="/index.html")&&m==="GET"){
-    return new Response(html.replace("<script>\n'use strict';",'<script src="/server-client.js"></script>\n<script>\n\'use strict\';'),{headers:{...headers,"Content-Type":"text/html; charset=utf-8",...(basic?{"Set-Cookie":await createSession(env)}:{})}});
+    return new Response(html.replace('</body>','<script src="/passkeys.js"></script></body>').replace("<script>\n'use strict';",'<script src="/server-client.js"></script>\n<script>\n\'use strict\';'),{headers:{...headers,"Content-Type":"text/html; charset=utf-8",...(basic?{"Set-Cookie":await createSession(env)}:{})}});
   }
   if(path==="/server-client.js"&&m==="GET")return new Response(client,{headers:{...headers,"Content-Type":"text/javascript; charset=utf-8"}});
   if(!env.DB)fail(503,"Bind D1 database as DB in Worker settings");
