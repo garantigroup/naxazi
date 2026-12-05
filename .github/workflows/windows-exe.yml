@@ -43,6 +43,8 @@ jobs:
         run: |
           $exe = Get-Item 'dist/GARANTI Studio.exe'
           if ($exe.Length -lt 1MB) { throw 'EXE missing or invalid' }
+          # NuGet XML documentation is not a runtime dependency.
+          Get-ChildItem dist -File -Filter '*.xml' | Remove-Item -Force
           $other = Get-ChildItem dist -File | Where-Object { $_.Name -ne $exe.Name }
           if ($other) { throw "Unexpected sidecar files: $($other.Name)" }
           Get-FileHash $exe.FullName -Algorithm SHA256
