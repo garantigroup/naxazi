@@ -1,0 +1,43 @@
+name: GARANTI Android WebView APK
+on:
+  push:
+    branches: [main]
+    paths: ['android-webview/**', '.github/workflows/android-webview.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools'
+      - run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - run: gradle -p android-webview :app:assembleDebug --no-daemon
+      - name: Verify APK signature
+        run: |
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose android-webview/app/build/outputs/apk/debug/app-debug.apk
+          cp android-webview/app/build/outputs/apk/debug/app-debug.apk GARANTI-Studio.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GARANTI-Studio-Android
+          path: GARANTI-Studio.apk
+          if-no-files-found: error
+      - name: Publish APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view android-webview >/dev/null 2>&1; then
+            gh release create android-webview --target "$GITHUB_SHA" --title "GARANTI Studio Android" --notes "Direct Android WebView APK. Internet and updated Android System WebView required. Debug-signed test build."
+          fi
+          gh release upload android-webview GARANTI-Studio.apk --clobber

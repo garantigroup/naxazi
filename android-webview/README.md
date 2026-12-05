@@ -1,0 +1,2 @@
+# GARANTI Studio Android
+Standalone debug-signed WebView APK for Android 8+. Opens the Cloudflare editor, not the older native drawing engine. Uses same-origin scoped AndroidX web messages for blob PDF/JSON export and sharing, file picker and camera, HTTPS Basic authentication and fullscreen. Requires internet and current Android System WebView. Debug signing on hosted runners may change between builds; do not uninstall an existing app without exporting any local-only data. Production signing needs a persistent private signing key. Existing native app is untouched.
