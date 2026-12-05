@@ -1,0 +1,939 @@
+<!doctype html>
+<html lang="ka">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GARANTI — აზომვის ფურცელი | სატესტო</title>
+<style>
+:root{font:14px system-ui,sans-serif;color:#203041;background:#e9eef2;--accent:#075858;--line:#d8e0e6}
+*{box-sizing:border-box}
+body{margin:0;min-width:0;height:100dvh;display:grid;grid-template-rows:auto auto minmax(0,1fr);overflow:hidden}
+header,.toolbar{background:#fff;display:flex;align-items:center;border-bottom:1px solid var(--line);padding:12px 20px;gap:18px}
+header{display:flex;justify-content:space-between;gap:8px;padding:8px 16px}.brand{display:flex;align-items:center;gap:16px}.brand #projectsButton{margin:0}.paper-mode{font-size:11px;color:#597080;white-space:nowrap}
+.brand{font-size:25px;font-weight:500;white-space:nowrap;letter-spacing:-.045em;margin-right:16px}.brand b{color:var(--accent)}
+label{display:grid;gap:4px;font-weight:600;font-size:12px;min-width:0}
+input{font:inherit;color:inherit;border:1px solid #aab8c3;border-radius:5px;padding:8px 10px;width:100%;min-width:0;background:#fbfcfd}
+.toolbar{gap:8px;padding-block:8px;overflow:auto;scrollbar-width:thin;position:relative;z-index:1}
+button{font:inherit;color:inherit;background:white;border:1px solid transparent;border-radius:6px;cursor:pointer;flex:none}
+button:focus-visible,input:focus-visible{outline:2px solid #009490;outline-offset:2px}
+button:hover{background:#edf5f5}button:disabled{opacity:.38;cursor:default}
+.tool{width:42px;height:40px;display:grid;place-items:center}
+.tool svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+.tool[aria-pressed=true]{color:var(--accent);background:#d7eded;border-color:#bcdedd}
+.divider{height:26px;width:1px;background:var(--line);flex:none;margin:0 2px}.spacer{flex:1}
+.primary{background:var(--accent);color:white;padding:10px 14px;white-space:nowrap}.primary:hover{background:#084848}
+main{position:relative;min-height:0;overflow:hidden}canvas{display:block;width:100%;height:100%;touch-action:none}
+.zoom{position:absolute;right:18px;bottom:18px;display:flex;align-items:center;gap:3px;border:1px solid var(--line);border-radius:9px;background:white;box-shadow:0 5px 18px #25394520;padding:4px}
+.zoom button{width:36px;height:36px;font-size:20px}.zoom output{min-width:53px;text-align:center}
+#status{position:absolute;left:15px;bottom:17px;margin:0;background:#fff;color:#114747;border-radius:6px;padding:8px 12px;max-width:calc(100% - 180px);pointer-events:none}#status:empty{display:none}
+dialog{border:1px solid var(--line);border-radius:10px;padding:20px;width:min(360px,92vw);color:inherit}dialog::backdrop{background:#1c30486b}dialog h2{font-size:18px;margin:0 0 14px}dialog label{margin-bottom:12px}dialog footer{display:flex;justify-content:flex-end;gap:8px}dialog footer button{padding:8px 13px}
+@media(max-width:850px){header{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:8px 12px}.brand{grid-column:1/-1;font-size:19px}.toolbar{padding-inline:10px;gap:4px}.tool{width:38px}}
+@media(max-width:420px){label{font-size:10px}input{padding:6px}.zoom{right:8px;bottom:8px}#status{bottom:55px;max-width:calc(100% - 25px)}}
+#projectsButton{display:block;color:var(--accent);font-size:13px;padding:5px 0;max-width:220px;text-overflow:ellipsis;overflow:hidden}.brand{min-width:0}#projectList{display:grid;gap:5px;max-height:35vh;overflow:auto;margin:12px 0}#projectList button{text-align:left;background:#edf5f5;padding:10px;overflow-wrap:anywhere}#managerError{color:#963e25}.choices{display:grid;gap:8px;margin-bottom:14px}.choices button,select,textarea{font:inherit;border:1px solid var(--line);border-radius:6px;padding:10px;background:#fafcfd;color:inherit}.choices button{text-align:left}.schematic{display:inline-flex;width:64px;height:25px;border:2px solid var(--accent);margin-right:12px;vertical-align:middle;background:#d8eef4}.schematic i{flex:1}.schematic i+i{border-left:2px solid var(--accent)}textarea{width:100%;resize:vertical}video{width:100%;max-height:45vh}
+#inlineDimension{position:absolute;z-index:5;display:flex;align-items:center;gap:3px;background:#fff;border:1px solid #008580;border-radius:6px;padding:3px;box-shadow:0 3px 12px #20304126;transform:translate(-50%,-50%);max-width:95%;touch-action:manipulation}
+#inlineDimension[hidden]{display:none}#inlineDimension input{width:112px;min-width:60px;padding:5px 6px;font-size:16px;text-align:center;border:0;background:#fff}#inlineDimension button{padding:5px 8px;color:#075858;font-weight:700}#inlineDimension input:invalid{color:#a12626}
+#status{bottom:66px!important}@media(max-width:480px){.zoom{bottom:66px!important}}
+.project-row{display:flex;gap:6px;align-items:stretch}.project-row .project-open{flex:1;min-width:0}.delete-action{color:#ae3030!important;background:#fff1f1!important;border:1px solid #ebc5c5!important}.delete-action:hover{background:#fbdada!important}.project-row .delete-action{display:grid;place-items:center;width:43px;padding:8px!important}.delete-action svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.page-card{min-width:0;display:grid;gap:5px}.page-card .delete-action{padding:6px;font-size:12px}.page-card canvas{display:block}#deleteDialog p{line-height:1.6;overflow-wrap:anywhere}#deleteDialog .danger-confirm{background:#b33131;color:white}#deleteDialog .danger-confirm:hover{background:#952626}
+
+header{display:flex!important;align-items:center!important;justify-content:space-between!important;padding:8px 14px!important}.brand{display:flex;align-items:center;gap:12px;font-size:19px;margin:0!important}.brand #projectsButton{font-size:12px;max-width:190px;text-align:left}.brand-label{white-space:nowrap}.paper-mode{font-size:11px;letter-spacing:.04em;color:#607483;white-space:nowrap}.paper-fields{position:absolute;left:0;top:0;width:595px;height:842px;transform-origin:0 0;pointer-events:none;z-index:3;overflow:hidden}.paper-fields[hidden]{display:none}.paper-fields input{position:absolute;pointer-events:auto;border:0;border-radius:0;background:#fff;color:#233c57;font-size:11px;font-weight:500;padding:1px 3px;line-height:18px;height:19px;outline:none;box-shadow:none;touch-action:auto;min-width:0}.paper-fields input:focus{background:#eff7ff;outline:1px solid #527d9b;border-radius:2px}.paper-fields input::placeholder{color:#a6b1bb;font-size:9px}.paper-fields input:hover{background:#f4f8fc}.paper-fields input:focus-visible{outline:1px solid #527d9b}.paper-fields input:not(:focus){background:#fbfcfe}.paper-fields input:focus{z-index:1}@media(max-width:600px){.paper-mode{display:none}.brand{font-size:16px;gap:8px}.brand #projectsButton{max-width:160px}.toolbar{padding-block:5px}}
+</style>
+<header>
+  <div class="brand"><span class="brand-label"><b>FRAME</b> STUDIO</span><button id="projectsButton">პროექტები ▾</button></div>
+  <span class="paper-mode">GARANTI GROUP · A4 · საცდელი ვერსია</span>
+</header>
+<nav class="toolbar" id="toolbar" aria-label="ხელსაწყოები"></nav>
+<main>
+  <canvas id="board" aria-label="ფანჯრებისა და კარების სამუშაო ნახაზი"></canvas>
+  <div id="paperFields" class="paper-fields" hidden aria-label="აზომვის ფურცლის მონაცემები">
+<input id="customer" aria-label="სახელი გვარი" autocomplete="name" maxlength="120" style="left:232px;top:30px;width:164px">
+<input id="personal" aria-label="პირადი ნომერი" inputmode="numeric" maxlength="30" autocomplete="off" style="left:232px;top:54px;width:164px">
+<input id="phone" aria-label="ტელეფონი" type="tel" autocomplete="tel" maxlength="40" style="left:232px;top:78px;width:164px">
+<input id="address" aria-label="მისამართი" autocomplete="street-address" maxlength="300" style="left:232px;top:102px;width:164px">
+<input id="orderNo" aria-label="შეკვეთის ნომერი" maxlength="60" style="left:474px;top:30px;width:95px">
+<input id="leadNo" aria-label="ლიდის ნომერი" maxlength="60" style="left:474px;top:54px;width:95px">
+</div><p id="status" role="status"></p>
+<form id="inlineDimension" hidden><input id="inlineValue" aria-label="ზომა მილიმეტრებში" autocomplete="off" maxlength="40"><button type="submit" aria-label="შენახვა">✓</button><button type="button" id="inlineStyle" title="ხაზის სტილი" hidden>⋯</button><button type="button" id="inlineCancel" aria-label="გაუქმება">×</button></form>
+  <div class="zoom"><button id="out" title="დაპატარავება" aria-label="დაპატარავება">−</button><output id="scale">100%</output><button id="in" title="გადიდება" aria-label="გადიდება">+</button><button id="fit" title="ნახაზის მორგება" aria-label="ნახაზის მორგება">⛶</button></div>
+</main>
+<input type="file" id="imageFile" accept="image/png,image/jpeg,image/webp" hidden>
+<input type="file" id="cameraFile" accept="image/*" capture="environment" hidden>
+<dialog id="sectionDialog" aria-labelledby="sectionTitle"><h2 id="sectionTitle">ფანჯრის სექციები</h2><div class="choices" id="sectionChoices"></div><footer><button data-close>გაუქმება</button></footer></dialog>
+<dialog id="noteDialog"><form method="dialog" id="noteForm"><label>ტექსტი<textarea id="noteValue" rows="4" maxlength="500" required></textarea></label><footer><button type="button" data-close>გაუქმება</button><button class="primary">გამოყენება</button></footer></form></dialog>
+<dialog id="photoDialog"><h2>ფოტოს დამატება</h2><div class="choices"><button id="cameraChoice">კამერით გადაღება</button><button id="fileChoice">მოწყობილობიდან არჩევა</button></div><video id="live" playsinline muted autoplay hidden></video><p id="cameraStatus" role="status"></p><footer><button data-close>დახურვა</button><button class="primary" id="shutter" hidden>გადაღება</button></footer></dialog>
+<dialog id="manager" aria-labelledby="managerTitle">
+<h2 id="managerTitle">პროექტები</h2>
+<form id="createProject"><label>ახალი პროექტის სახელი<input id="projectName" maxlength="100" required></label><button class="primary">პროექტის შექმნა</button></form>
+<div id="projectList"></div><p id="managerError" role="alert"></p><footer><button id="closeManager">დახურვა</button></footer>
+</dialog>
+<dialog id="quickOpening" aria-labelledby="quickTitle"><h2 id="quickTitle">სექციის გაღება</h2><div class="choices" id="quickChoices"></div><footer><button data-close>დახურვა</button></footer></dialog>
+<dialog id="properties">
+  <form method="dialog" id="propertyForm">
+    <h2>სექციების გაღება</h2>
+    <div id="openings"></div><footer><button type="button" id="cancel">გაუქმება</button><button class="primary">გამოყენება</button></footer>
+  </form>
+</dialog>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const canvas = $('board'), ctx = canvas.getContext('2d');
+const imageCache = new Map();
+const contacts = ['customer','address','phone','personal','orderNo','leadNo'];
+const FIELD_LAYOUT=[['customer','სახელი გვარი',156,232,44,164],['personal','პირადი №',156,232,68,164],['phone','ტელეფონი',156,232,92,164],['address','მისამართი',156,232,116,164],['orderNo','შეკვეთის №',410,474,44,95],['leadNo','ლიდის №',410,474,68,95]];
+const DRAW_AREA={x:24,y:154,w:547,h:602};
+const unit = 4;
+const PAPER={x:0,y:0,w:595,h:842}; // A4 landscape in canvas world units
+const initialShapes = [];
+let shapes=structuredClone(initialShapes);
+let selected = -1, tool = 'select', gesture, statusTimer;
+let group=new Set(), clipboard=[];
+const touchPoints=new Map();
+let pinch=null, touchNavigation=false;
+const chosen=()=>tool==='select'?[...group].filter(i=>shapes[i]):shapes[selected]?[selected]:[];
+function selectGroup(ids){const keys=new Set(ids.map(i=>shapes[i]?.groupId).filter(Boolean));group=new Set([...ids,...shapes.map((s,i)=>keys.has(s.groupId)?i:-1).filter(i=>i>=0)]);selected=group.size===1?[...group][0]:-1;}
+function selectionBounds(ids){if(!ids.length)return null;const items=ids.map(i=>shapes[i]);const x=Math.min(...items.map(s=>s.x)),y=Math.min(...items.map(s=>s.y));return {x,y,w:Math.max(...items.map(s=>s.x+s.w))-x,h:Math.max(...items.map(s=>s.y+s.h))-y};}
+function inside(p,b,pad=0){return b&&p.x>=b.x-pad&&p.x<=b.x+b.w+pad&&p.y>=b.y-pad&&p.y<=b.y+b.h+pad;}
+function rectBetween(a,b){return {x:Math.min(a.x,b.x),y:Math.min(a.y,b.y),w:Math.abs(b.x-a.x),h:Math.abs(b.y-a.y)};}
+function copySelection(){const ids=chosen();if(!ids.length)return;clipboard=structuredClone(ids.sort((a,b)=>a-b).map(i=>shapes[i]));notify('დაკოპირდა '+ids.length+' ელემენტი');render();}
+function pasteSelection(){if(!clipboard.length||gesture)return;checkpoint();const step=cellSize(),b=selectionBounds(chosen());const originalX=Math.min(...clipboard.map(s=>s.x)),originalY=Math.min(...clipboard.map(s=>s.y));const dx=(b?b.x-originalX:0)+step*2,dy=(b?b.y-originalY:0)+step*2;const ids=clipboard.map(s=>shapes.push({...structuredClone(s),x:s.x+dx,y:s.y+dy})-1);setTool('select');selectGroup(ids);render();persist();}
+function duplicateSelection(){if(gesture||!chosen().length)return;copySelection();pasteSelection();}
+let zoom = 1, offset = {x:0,y:0};
+let past = [], future = [];
+const icon = {arrow:'<path d="M3 12h18m-6-6 6 6-6 6"/>',doubleArrow:'<path d="M3 12h18M9 6l-6 6 6 6m6-12 6 6-6 6"/>',rectangle:'<rect x="3" y="5" width="18" height="14"/>',ellipse:'<ellipse cx="12" cy="12" rx="9" ry="9"/>',poly:'<path d="M3 19V5h15v8h-7"/>',
+ select:'<path d="m5 3 14 11-7 1-3 6z"/>',
+ pan:'<path d="M6 12V8a1.5 1.5 0 0 1 3 0v3-6a1.5 1.5 0 0 1 3 0v5-7a1.5 1.5 0 0 1 3 0v7-4a1.5 1.5 0 0 1 3 0v8l2-2c2-1 3 1 2 2l-4 6c-1 2-3 2-5 2-4 0-7-4-7-10z"/>',
+ window:'<rect x="3" y="4" width="18" height="16"/><rect x="6" y="7" width="12" height="10"/>',
+ door:'<path d="M5 21V4h14v17m-14 0 11 2V2L5 4m8 8h.1"/>',
+ divider:'<rect x="3" y="4" width="18" height="16"/><path d="M12 4v16"/>',
+ horizontalDivider:'<rect x="3" y="4" width="18" height="16"/><path d="M3 12h18"/>',
+ pencil:'<path d="m4 16 12-12 4 4L8 20l-5 1zM14 6l4 4"/>',
+ text:'<path d="M4 6V4h16v2m-8-2v16m-4 0h8"/>',
+ photo:'<rect x="3" y="5" width="18" height="15" rx="2"/><circle cx="8" cy="9" r="1"/><path d="m4 18 5-5 3 3 4-5 5 5"/>',
+ undo:'<path d="m8 4-5 5 5 5M3 9h11a6 6 0 0 1 0 12"/>',
+ redo:'<path d="m16 4 5 5-5 5m5-5H10a6 6 0 0 0 0 12"/>',
+ edit:'<path d="m4 20 4-1 12-12-3-3L5 16zm10-13 3 3"/>',
+ copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/>',
+ paste:'<rect x="5" y="5" width="14" height="16" rx="2"/><rect x="9" y="3" width="6" height="4" rx="1"/>',
+ remove:'<path d="M5 6h14m-12 0 1 15h8l1-15m-8 0V3h6v3"/>',
+ open:'<path d="M3 19V5h7l2 3h9l-3 11z"/>',
+ export:'<path d="M12 3v12m-4-4 4 4 4-4M4 16v5h16v-5"/>'
+};
+function button(id,label,action,selectable=false){
+  const b=document.createElement('button');
+  b.type='button'; b.id='tool-'+id; b.className='tool'; b.title=label; b.setAttribute('aria-label',label);
+  b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+icon[id]+'</svg>';
+  if(selectable)b.setAttribute('aria-pressed',String(id===tool));
+  b.onclick=action; $('toolbar').append(b);
+}
+const labels={select:'მონიშვნა · ჯგუფის გადაადგილება',window:'ფანჯრის დახაზვა',door:'კარის დახაზვა',divider:'ვერტიკალური გამყოფი',horizontalDivider:'ჰორიზონტალური ტიხარი',pencil:'ფანქარი · ხაზის გავლება',arrow:'ცალმხრივი ისარი',doubleArrow:'ორმხრივი ისარი',rectangle:'მართკუთხედი',ellipse:'ელიფსი',poly:'მრავალწერტილიანი ხაზი',text:'ტექსტის დამატება'};
+for(const [id,label] of Object.entries(labels))button(id,label,()=>id==='window'?$('sectionDialog').showModal():setTool(id),true);
+button('photo','ფოტოს დამატება',()=>{$('cameraStatus').textContent='';$('photoDialog').showModal()});
+$('toolbar').append(Object.assign(document.createElement('span'),{className:'divider'}));
+
+button('copy','მონიშნულის დუბლირება (Ctrl+D)',duplicateSelection);
+button('paste','ჩასმა (Ctrl+V)',pasteSelection);
+button('remove','მონიშნულის წაშლა',remove);
+$('toolbar').append(Object.assign(document.createElement('span'),{className:'spacer'}));
+button('undo','გაუქმება',()=>history(false));
+button('redo','გამეორება',()=>history(true));
+const save=document.createElement('button');
+save.className='primary';save.textContent='WhatsApp-ზე გაგზავნა';save.onclick=exportPdf;$('toolbar').append(save);
+let sectionCount=1,noteTarget=null;
+for(const count of [1,2,3]){
+  const b=document.createElement('button');
+  b.innerHTML='<span class="schematic" aria-hidden="true">'+'<i></i>'.repeat(count)+'</span>'+count+' სექცია';
+  b.querySelector('.schematic').style.width=(16*count)+'px';
+  b.onclick=()=>{sectionCount=count;$('sectionDialog').close();setTool('window')};
+  $('sectionChoices').append(b);
+}
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+function noteEditor(index,point){
+  noteTarget={index,point};$('noteValue').value=shapes[index]?.text||'';$('noteDialog').showModal();
+}
+const NOTE_FONT=11, NOTE_LINE=15, NOTE_PAD=3;
+function noteLines(text){
+  const lines=[];ctx.save();ctx.font=NOTE_FONT+'px system-ui';
+  for(const paragraph of text.split('\n')){
+    let row='';
+    for(const ch of paragraph){
+      if(row&&ctx.measureText(row+ch).width>260){lines.push(row);row=''}
+      row+=ch;
+    }
+    lines.push(row);
+  }
+  const w=Math.max(22,...lines.map(row=>ctx.measureText(row).width+NOTE_PAD*2));
+  ctx.restore();return {lines,w,h:lines.length*NOTE_LINE+NOTE_PAD*2};
+}
+$('noteForm').onsubmit=e=>{
+  const text=$('noteValue').value.trim();
+  if(!text){e.preventDefault();$('noteValue').focus();return}
+  const {index,point}=noteTarget,{w,h}=noteLines(text);checkpoint();
+  if(index<0)selected=shapes.push({type:'text',text,w,h,...placement(point.x,point.y,w,h).pos})-1;
+  else Object.assign(shapes[index],{text,w,h});
+  setTool('select');selectGroup([index<0?selected:index]);render();
+};
+// Stored directions describe the hinge edge. The handle is on the opposite edge.
+const openingTypes={fixed:'ფიქსირებული',right:'სახელური მარცხნივ',left:'სახელური მარჯვნივ',bottom:'სახელური ზემოთ (გადმოკიდება)',rightTilt:'გაღება და გადმოკიდება · სახელური მარცხნივ',leftTilt:'გაღება და გადმოკიდება · სახელური მარჯვნივ'};
+function framePanes(s){
+  if(s.panes)return s.panes;
+  const xs=[0,...s.dividers,1],ys=[0,...(s.horizontalDividers||[]),1],panes=[];
+  for(let row=0;row<ys.length-1;row++){
+    for(let col=0;col<xs.length-1;col++){
+      const i=panes.length;
+      const opening=s.openings?.[i]??(i===0&&(s.swing||s.type==='door')?'left':'fixed');
+      panes.push({left:xs[col],right:xs[col+1],top:ys[row],bottom:ys[row+1],opening});
+    }
+  }
+  return panes;
+}
+function storePanes(s,panes){
+  s.panes=panes;
+  delete s.dividers;delete s.horizontalDividers;delete s.openings;
+}
+function paneAt(s,p,panes){
+  const x=(p.x-s.x)/s.w,y=(p.y-s.y)/s.h;
+  return panes.findIndex(cell=>x>cell.left&&x<cell.right&&y>cell.top&&y<cell.bottom);
+}
+function notify(message){
+  $('status').textContent=message;clearTimeout(statusTimer);
+  statusTimer=setTimeout(()=>$('status').textContent='',4500);
+}
+function setTool(next){
+  if(inlineTarget)closeInlineDimension();
+  if(tool!==next){lastTap=null;if(next==='select'){selectGroup(shapes[selected]?[selected]:[]);}else{group.clear();}}
+  tool=next;
+  for(const id of Object.keys(labels))$('tool-'+id).setAttribute('aria-pressed',String(id===tool));
+  canvas.style.cursor=tool==='select'?'default':'crosshair';
+  if(next==='select')notify('მონიშვნა · ხედის გადაადგილება: მარჯვენა ღილაკით ან ორი თითით');
+  if(next==='pencil')notify('ხაზის გასავლებად გადაატარე თითი ერთი კვანძიდან მეორემდე');
+  if(next==='text')notify('ტექსტის დასამატებლად შეეხე ადგილს ნახაზზე');
+  if(next==='window'||next==='door')notify('დასამატებლად შეეხე ადგილს ნახაზზე');
+  render();
+}
+function checkpoint(){
+  queueMicrotask(persist);
+  past.push(JSON.stringify(shapes));if(past.length>40)past.shift();future=[];
+}
+function history(forward){
+  const from=forward?future:past, to=forward?past:future;
+  if(!from.length||gesture)return;
+  to.push(JSON.stringify(shapes));shapes=JSON.parse(from.pop());selectGroup([]);render();persist();
+}
+function line(c,x,y,a,b){c.beginPath();c.moveTo(x,y);c.lineTo(a,b);c.stroke()}
+let inlineTarget=null;
+function dimensionAnchor(s,key){
+  if(key==='widthMm')return {x:s.x+s.w/2,y:s.y+s.h+24};
+  if(key==='heightMm')return {x:s.x-21,y:s.y+s.h/2};
+  return {x:s.x+s.w/2,y:s.y+s.h/2-12};
+}
+function dimensionValue(s,key){return s[key]??(key==='widthMm'?Math.round(s.w*2*unit):key==='heightMm'?Math.round(s.h*2*unit):'');}
+function dimensionHit(p,frames){
+  for(let i=shapes.length-1;i>=0;i--){const s=shapes[i];
+    const keys=frames&&['window','door'].includes(s.type)?['widthMm','heightMm']:s.type==='line'&&s.sizeMm?['sizeMm']:[];
+    for(const key of keys){const a=dimensionAnchor(s,key),value=String(dimensionValue(s,key))+' მმ',len=Math.max(25,value.length*(key==='sizeMm'?7:4.5)),thick=Math.max(9,11/zoom),along=Math.max(len/2,14/zoom);
+      if(key==='heightMm'?Math.abs(p.x-a.x)<=thick&&Math.abs(p.y-a.y)<=along:Math.abs(p.y-a.y)<=thick&&Math.abs(p.x-a.x)<=along)return {s,key};
+    }
+  }return null;
+}
+function positionInlineDimension(){
+  if(!inlineTarget)return;const {s,key}=inlineTarget;if(!shapes.includes(s)||s.locked){closeInlineDimension();return;}
+  const a=dimensionAnchor(s,key),form=$('inlineDimension'),x=offset.x+a.x*zoom,y=offset.y+a.y*zoom;
+  const hw=form.offsetWidth/2+4,hh=form.offsetHeight/2+4;
+  form.style.left=Math.max(hw,Math.min(canvas.clientWidth-hw,x))+'px';form.style.top=Math.max(hh,Math.min(canvas.clientHeight-hh,y))+'px';
+}
+function closeInlineDimension(){inlineTarget=null;$('inlineDimension').hidden=true;}
+function openInlineDimension(s,key){
+  if(!s||!shapes.includes(s))return;if(s.locked){notify('ობიექტი დაბლოკილია — ჯერ განბლოკე');return;}inlineTarget={s,key};const input=$('inlineValue');
+  input.value=dimensionValue(s,key);input.inputMode=key==='sizeMm'?'text':'decimal';input.setCustomValidity('');
+  $('inlineStyle').hidden=key!=='sizeMm';$('inlineDimension').hidden=false;positionInlineDimension();input.focus({preventScroll:true});input.select();
+}
+function commitInlineDimension(){
+  if(!inlineTarget)return true;if(inlineTarget.s.locked||!shapes.includes(inlineTarget.s)){closeInlineDimension();return true;}const {s,key}=inlineTarget,input=$('inlineValue'),raw=input.value.trim().replace(/[–—−]/g,'-').replace(/,/g,'.');
+  const m=raw.match(/^(\d+(?:\.\d+)?)(?:\s*-\s*(\d+(?:\.\d+)?))?$/);let value;
+  if(key==='sizeMm'&&!raw)value=null;
+  else if(m&&Number(m[1])>0&&Number(m[1])<=1000000&&(!m[2]||(key==='sizeMm'&&Number(m[2])>=Number(m[1])&&Number(m[2])<=1000000)))value=m[2]?Number(m[1])+'-'+Number(m[2]):Number(m[1]);
+  else{input.setCustomValidity('მიუთითე სწორი ზომა');input.reportValidity();return false;}
+  if(shapes.includes(s)&&String(s[key]??'')!==String(value??'')){checkpoint();if(value===null)delete s[key];else s[key]=value;}
+  closeInlineDimension();render();persist();return true;
+}
+$('inlineDimension').onsubmit=e=>{e.preventDefault();commitInlineDimension();};
+$('inlineValue').oninput=()=>$('inlineValue').setCustomValidity('');
+$('inlineValue').onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();closeInlineDimension();}};
+$('inlineCancel').onclick=closeInlineDimension;
+$('inlineStyle').onclick=()=>{const s=inlineTarget?.s;if(s&&commitInlineDimension()){selectGroup([shapes.indexOf(s)]);openObject();}};
+canvas.addEventListener('pointerdown',e=>{if(inlineTarget&&!commitInlineDimension()){e.stopImmediatePropagation();e.preventDefault();}},true);
+function measure(c,s){
+  const {x,y,w,h}=s, m=28;
+  c.save();c.strokeStyle='#344756';c.fillStyle='#263847';c.lineWidth=1;c.font='600 14px system-ui';c.textAlign='center';
+  line(c,x,y+h+6,x,y+h+m+8);line(c,x+w,y+h+6,x+w,y+h+m+8);
+  line(c,x,y+h+m,x+w,y+h+m);line(c,x-m,y,x-m,y+h);
+  line(c,x-6,y,x-m-8,y);line(c,x-6,y+h,x-m-8,y+h);
+  for(const [a,b,dx,dy] of [[x,y+h+m,1,0],[x+w,y+h+m,-1,0],[x-m,y,0,1],[x-m,y+h,0,-1]]){
+    c.beginPath();c.moveTo(a,b);c.lineTo(a+dx*7+dy*3,b+dy*7+dx*3);c.lineTo(a+dx*7-dy*3,b+dy*7-dx*3);c.fill();
+  }
+  c.fillText((s.widthMm??Math.round(w*unit))+' მმ',x+w/2,y+h+m+24);
+  c.translate(x-m-9,y+h/2);c.rotate(-Math.PI/2);c.fillText((s.heightMm??Math.round(h*unit))+' მმ',0,0);c.restore();
+}
+function cachedImage(source){
+  if(!imageCache.has(source)){
+    const image=new Image(); image.onload=render; image.src=source;imageCache.set(source,image);
+  }
+  return imageCache.get(source);
+}
+function paintPane(c,left,pane,y,h,direction){
+  c.fillStyle='#cde5ee';c.fillRect(left,y+7,pane,h-14);c.strokeRect(left,y+7,pane,h-14);
+  c.save();c.strokeStyle='#f0f9fc';c.lineWidth=2;
+  line(c,left+pane*.2,y+h*.32,left+pane*.52,y+h*.12);
+  line(c,left+pane*.22,y+h*.43,left+pane*.67,y+h*.16);c.restore();
+  if(direction!=='fixed'){
+    const L=left+4,R=left+pane-4,T=y+12,B=y+h-12,M=(L+R)/2,C=(T+B)/2;
+    const tiltTurn=direction==='leftTilt'||direction==='rightTilt';
+    const hinge=tiltTurn?direction.slice(0,-4):direction;
+    const points={left:[L,T,R,C,L,B],right:[R,T,L,C,R,B],bottom:[L,B,M,T,R,B],top:[L,T,M,B,R,T]}[hinge];
+    c.save();c.setLineDash([6,4]);c.lineWidth=1.5;c.beginPath();
+    c.moveTo(points[0],points[1]);c.lineTo(points[2],points[3]);c.lineTo(points[4],points[5]);
+    if(tiltTurn){c.moveTo(L,B);c.lineTo(M,T);c.lineTo(R,B)}
+    c.stroke();
+    c.setLineDash([]);c.lineWidth=4;
+    const hx=points[2],hy=points[3];
+    if(hinge==='left'||hinge==='right')line(c,hx,hy-7,hx,hy+7);
+    else line(c,hx-7,hy,hx+7,hy);
+    c.restore();
+  }
+}
+function paneLabel(s,cell){
+  const values=[];
+  function span(total,start,end){return Math.round(total*end)-Math.round(total*start)}
+  if(cell.left>0||cell.right<1)values.push(span(s.widthMm??Math.round(s.w*unit),cell.left,cell.right));
+  if(cell.top>0||cell.bottom<1)values.push(span(s.heightMm??Math.round(s.h*unit),cell.top,cell.bottom));
+  return values.length?values.join(' × ')+' მმ':'';
+}
+function segment(a,b,mode='pencil'){
+  return {type:mode==='rectangle'||mode==='ellipse'?mode:'line',arrow:mode==='doubleArrow'?'both':mode==='arrow'?(b.x<a.x||(b.x===a.x&&b.y<a.y)?'start':'end'):null,x:Math.min(a.x,b.x),y:Math.min(a.y,b.y),w:Math.abs(b.x-a.x),h:Math.abs(b.y-a.y),rises:(b.x-a.x)*(b.y-a.y)<0};
+}
+function ends(s){
+  return [{x:s.x,y:s.y+(s.rises?s.h:0)},{x:s.x+s.w,y:s.y+(s.rises?0:s.h)}];
+}
+function gridNode(p){
+  const step=cellSize();
+  return {x:Math.round(p.x/step)*step,y:Math.round(p.y/step)*step};
+}
+function pencilNode(p){
+  let closest=9/zoom,best=gridNode(p);
+  for(const shape of shapes){
+    if(shape.type!=='line')continue;
+    for(const node of ends(shape)){
+      const distance=Math.hypot(node.x-p.x,node.y-p.y);
+      if(distance<closest){closest=distance;best=node}
+    }
+  }
+  return best;
+}
+function paint(c,s,active=false){
+  if(['line','rectangle','ellipse'].includes(s.type)){paintGeometry(c,s,active);return;}
+  if(s.type==='window'||s.type==='door'){c.save();c.translate(s.x,s.y);c.scale(.5,.5);paintBase(c,{...s,x:0,y:0,w:s.w*2,h:s.h*2},active);c.restore();if(s.number){c.save();c.font='bold 12px system-ui';c.fillStyle='#075858';c.fillText('№'+s.number,s.x,s.y-8);c.restore();}return;}
+  paintBase(c,s,active);
+}
+function paintBase(c,s,active=false){
+  const {x,y,w,h}=s;
+  if(s.type==='line'){
+    const [a,b]=ends(s);
+    c.save();c.strokeStyle=active?'#008580':'#203041';c.lineWidth=3;c.lineCap='round';
+    line(c,a.x,a.y,b.x,b.y);c.restore();return;
+  }
+  if(s.type==='text'){
+    c.save();c.fillStyle='#203041';c.font=NOTE_FONT+'px system-ui';c.textBaseline='top';
+    noteLines(s.text).lines.forEach((row,i)=>c.fillText(row,x+NOTE_PAD,y+NOTE_PAD+i*NOTE_LINE));c.restore();
+  }else if(s.type==='photo'){
+    const img=cachedImage(s.source);
+    if(img.complete&&img.naturalWidth)c.drawImage(img,x,y,w,h);
+  }else{
+    c.fillStyle='#647380';c.strokeStyle='#273541';c.lineWidth=2;
+    c.fillRect(x,y,w,h);c.strokeRect(x,y,w,h);
+    for(const cell of framePanes(s)){
+      const left=x+w*cell.left+7,pane=w*(cell.right-cell.left)-14;
+      const top=y+h*cell.top,height=h*(cell.bottom-cell.top);
+      if(pane>0&&height>14)paintPane(c,left,pane,top,height,cell.opening);
+      const label=paneLabel(s,cell);
+      if(label){
+        const cx=left+pane/2,cy=top+height/2;
+        c.save();c.font='600 14px system-ui';c.textAlign='center';c.textBaseline='middle';
+        const width=Math.min(c.measureText(label).width+6,pane+8);
+        c.fillStyle='#f4fafc';c.fillRect(cx-width/2,cy-9,width,18);
+        c.fillStyle='#203041';c.fillText(label,cx,cy,Math.max(1,width-3));c.restore();
+      }
+    }
+    measure(c,s);
+  }
+  if(active){
+    c.strokeStyle='#008580';c.lineWidth=1.8/zoom;c.strokeRect(x,y,w,h);
+
+  }
+}
+// Keep drawing, placement and dragging on the same world-space lattice.
+function cellSize(){
+  let step=14;
+  while(step*zoom<6)step*=5;
+  return step;
+}
+function drawGridArea(x,y,w,h){
+  const step=cellSize();
+  for(const major of [false,true]){
+    const spacing=step*(major?5:1);
+    const startX=x+(((0-x)%spacing)+spacing)%spacing;
+    const startY=y+(((0-y)%spacing)+spacing)%spacing;
+    ctx.beginPath();
+    for(let gx=startX;gx<=x+w+.001;gx+=spacing){ctx.moveTo(gx,y);ctx.lineTo(gx,y+h)}
+    for(let gy=startY;gy<=y+h+.001;gy+=spacing){ctx.moveTo(x,gy);ctx.lineTo(x+w,gy)}
+    ctx.strokeStyle=major?'#c2ced8':'#e2e9ef';ctx.lineWidth=1/zoom;ctx.stroke();
+  }
+}
+function drawBrand(c){
+  c.save();c.translate(75,53);
+  const poly=(pts,color)=>{c.fillStyle=color;c.beginPath();pts.forEach((p,i)=>i?c.lineTo(...p):c.moveTo(...p));c.closePath();c.fill()};
+  poly([[-37,-19],[-5,7],[-5,31],[-37,5]],'#8095ae');
+  poly([[-2,9],[35,-5],[35,18],[-2,33]],'#2d4569');
+  poly([[-23,-22],[5,-35],[11,-29],[-11,-20],[-11,-6]],'#2d4569');
+  poly([[-8,-17],[12,-24],[21,-17],[3,-10],[3,0],[-8,-8]],'#8297ad');
+  poly([[4,-10],[22,-17],[30,-10],[12,-4]],'#2d4569');
+  c.fillStyle='#2d4569';c.textAlign='center';c.font='23px system-ui';c.fillText('გარანტი',0,60);c.font='600 10px system-ui';c.fillText('ჯ გ უ ფ ი',0,74);c.restore();
+}
+function drawLetterhead(c,fields,page,total,withGrid=true){
+  c.save();c.fillStyle='#fbfcfe';c.fillRect(0,0,PAPER.w,PAPER.h);drawBrand(c);
+  c.textAlign='left';c.textBaseline='alphabetic';c.font='10px system-ui';c.fillStyle='#33465a';c.strokeStyle='#a7b1ba';c.lineWidth=.65;
+  for(const [id,label,lx,fx,y,w] of FIELD_LAYOUT){
+    c.fillStyle='#33465a';c.font='10px system-ui';c.fillText(label,lx,y);
+    line(c,fx,y+5,fx+w,y+5);
+    c.fillStyle='#233c57';c.font='500 11px system-ui';const val=String(fields[id]||'');if(val)c.fillText(val,fx+3,y,w-6);
+  }
+  const a=DRAW_AREA;
+  c.fillStyle='#fff';c.fillRect(a.x,a.y,a.w,a.h);
+  if(withGrid){c.save();c.beginPath();c.rect(a.x,a.y,a.w,a.h);c.clip();c.lineWidth=.45;c.strokeStyle='#d1d9e1';c.beginPath();
+    for(let x=Math.ceil(a.x/14)*14;x<=a.x+a.w;x+=14){c.moveTo(x,a.y);c.lineTo(x,a.y+a.h)}
+    for(let y=Math.ceil(a.y/14)*14;y<=a.y+a.h;y+=14){c.moveTo(a.x,y);c.lineTo(a.x+a.w,y)}c.stroke();c.restore();}
+  c.strokeStyle='#b9c6d2';c.lineWidth=.65;c.strokeRect(a.x,a.y,a.w,a.h);
+  c.fillStyle='#2d4569';c.font='600 10px system-ui';c.fillText('www.garantigroup.ge',24,791);c.fillText('info@garantigroup.ge',24,809);
+  c.font='10px system-ui';c.fillText('+995 598 12 30 30',237,791);c.fillText('+995 598 14 38 38',237,809);
+  c.fillText('ბათუმი, ჭავჭავაძის 72',435,791,136);c.fillText('თბილისი, ისაკიანის 1',435,809,136);c.textAlign='right';c.font='9px system-ui';c.fillText('ფურცელი '+page+' / '+total,571,824);c.restore();
+}
+function fieldValues(){return Object.fromEntries(contacts.map(id=>[id,$(id).value]));}
+function positionPaperFields(){const el=$('paperFields');el.hidden=!current;el.style.transform='translate('+offset.x+'px,'+offset.y+'px) scale('+zoom+')';}
+function drawPaper(i){
+  const shadow=10/zoom;ctx.save();ctx.fillStyle='#c0ccd5';ctx.fillRect(PAPER.x-shadow*.35,PAPER.y-shadow*.25,PAPER.w+shadow,PAPER.h+shadow);
+  drawLetterhead(ctx,fieldValues(),i+1,pages.length);ctx.strokeStyle='#aab8c5';ctx.lineWidth=1/zoom;ctx.strokeRect(0,0,PAPER.w,PAPER.h);ctx.restore();
+}
+function placement(x,y,w,h,skip=-1){
+  const step=cellSize(),snap=n=>Math.round(n/step)*step;
+  const pos={x:Math.max(DRAW_AREA.x+14,Math.min(DRAW_AREA.x+DRAW_AREA.w-w-14,snap(x))),y:Math.max(DRAW_AREA.y+28,Math.min(DRAW_AREA.y+DRAW_AREA.h-h-14,snap(y)))};
+  let closest=8/zoom,guide=null;
+  for(const [i,other] of shapes.entries()){
+    if(i===skip)continue;
+    for(const fraction of [0,1]){
+      const edge=other.y+fraction*other.h,target=edge-fraction*h;
+      const distance=Math.abs(target-y);
+      if(distance>=closest)continue;
+      closest=distance;pos.y=target;
+      guide={y:edge,left:Math.min(pos.x,other.x),right:Math.max(pos.x+w,other.x+other.w)};
+    }
+  }
+  return {pos,guide};
+}
+function render(){
+  const dpr=window.devicePixelRatio||1,W=canvas.clientWidth,H=canvas.clientHeight;
+  if(!W||!H)return;
+  if(canvas.width!==Math.round(W*dpr)||canvas.height!==Math.round(H*dpr)){
+    canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);
+  }
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.fillStyle='#d7e0e8';ctx.fillRect(0,0,W,H);
+  ctx.translate(offset.x,offset.y);ctx.scale(zoom,zoom);
+  // Pages use local coordinates, but share a continuous vertical workspace.
+  pages[pageIndex]=shapes;
+  for(let i=0;i<pages.length;i++){
+    const dy=(i-pageIndex)*PAGE_STRIDE,sy=offset.y+dy*zoom;
+    if(sy+PAPER.h*zoom<-80||sy>H+80)continue;
+    ctx.save();ctx.translate(0,dy);drawPaper(i);
+    if(i!==pageIndex)pages[i].forEach(s=>paint(ctx,s,false));
+    ctx.fillStyle=i===pageIndex?'#075858':'#647687';ctx.font=(12/zoom)+'px system-ui';ctx.textAlign='left';ctx.fillText('ფურცელი '+(i+1),PAPER.x,PAPER.y-8/zoom);
+    ctx.restore();
+  }
+  shapes.forEach((s,i)=>paint(ctx,s,tool==='select'?group.has(i):i===selected));if(gesture?.mode==='pencil')paint(ctx,segment(gesture.start,gesture.tip,gesture.drawTool),true);
+  if(tool==='select'){
+    const b=selectionBounds(chosen());
+    if(b){const pad=6/zoom;ctx.save();ctx.strokeStyle='#008580';ctx.lineWidth=1.5/zoom;ctx.setLineDash([5/zoom,3/zoom]);ctx.strokeRect(b.x-pad,b.y-pad,b.w+2*pad,b.h+2*pad);ctx.restore();}
+    if(gesture?.mode==='marquee'){const r=rectBetween(gesture.p,gesture.tip);ctx.save();ctx.fillStyle='rgba(0,133,128,.12)';ctx.strokeStyle='#008580';ctx.lineWidth=1.5/zoom;ctx.setLineDash([5/zoom,3/zoom]);ctx.fillRect(r.x,r.y,r.w,r.h);ctx.strokeRect(r.x,r.y,r.w,r.h);ctx.restore();}
+  }
+  if(gesture?.guide){
+    const {y,left,right}=gesture.guide;
+    ctx.save();ctx.strokeStyle='#00796e';ctx.lineWidth=1.5/zoom;
+    ctx.setLineDash([6/zoom,4/zoom]);line(ctx,left-12/zoom,y,right+12/zoom,y);ctx.restore();
+  }
+  drawHandles();drawGuides();$('scale').value=Math.round(zoom*100)+'%';
+  $('tool-undo').disabled=!past.length;$('tool-redo').disabled=!future.length;
+  positionInlineDimension();positionAddPage();positionPaperFields();
+  $('tool-remove').disabled=!chosen().length;
+  $('tool-copy').disabled=!chosen().length;
+  $('tool-paste').disabled=!clipboard.length;
+}
+function bounds(){
+  const pad={left:46,top:48,right:16,bottom:32};
+  if(!shapes.length)return {x:PAPER.x-pad.left,y:PAPER.y-pad.top,w:PAPER.w+pad.left+pad.right,h:PAPER.h+pad.top+pad.bottom};
+  const minX=Math.min(PAPER.x,...shapes.map(s=>s.x-pad.left));
+  const minY=Math.min(PAPER.y,...shapes.map(s=>s.y-pad.top));
+  const maxX=Math.max(PAPER.x+PAPER.w,...shapes.map(s=>s.x+s.w+pad.right));
+  const maxY=Math.max(PAPER.y+PAPER.h,...shapes.map(s=>s.y+s.h+pad.bottom));
+  return {x:minX,y:minY,w:maxX-minX,h:maxY-minY};
+}
+function fit(){
+  const {x,y,w,h}=PAPER,W=canvas.clientWidth,H=canvas.clientHeight;
+  if(!W||!H)return;
+  zoom=Math.max(.05,Math.min((W-36)/w,(H-86)/h,1.5));
+  offset={x:(W-w*zoom)/2-x*zoom,y:(H-50-h*zoom)/2-y*zoom};render();
+}
+function screen(e){const r=canvas.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top}}
+function world(p){return {x:(p.x-offset.x)/zoom,y:(p.y-offset.y)/zoom}}
+function zoomAt(factor,p={x:canvas.clientWidth/2,y:canvas.clientHeight/2}){
+  const point=world(p);zoom=Math.max(.05,Math.min(8,zoom*factor));
+  offset={x:p.x-point.x*zoom,y:p.y-point.y*zoom};render();
+}
+$('out').onclick=()=>zoomAt(1/1.2);$('in').onclick=()=>zoomAt(1.2);$('fit').onclick=fit;
+canvas.addEventListener('wheel',e=>{e.preventDefault();zoomAt(e.deltaY>0?1/1.12:1.12,screen(e))},{passive:false});
+function hit(p){
+  return shapes.findLastIndex(s=>{
+    if(s.type!=='line')return p.x>=s.x&&p.y>=s.y&&p.x<=s.x+s.w&&p.y<=s.y+s.h;
+    const [a,b]=ends(s),dx=b.x-a.x,dy=b.y-a.y;
+    const t=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/(dx*dx+dy*dy||1)));
+    return Math.hypot(p.x-a.x-t*dx,p.y-a.y-t*dy)<=9/zoom;
+  });
+}
+function addDivider(s,p,horizontal){
+  const panes=framePanes(s),index=paneAt(s,p,panes);
+  if(index<0)return;
+  const cell=panes[index],span=horizontal?s.h:s.w;
+  const at=horizontal?(p.y-s.y)/span:(p.x-s.x)/span;
+  const start=horizontal?'top':'left',end=horizontal?'bottom':'right';
+  if(Math.min(at-cell[start],cell[end]-at)*span<20)return;
+  checkpoint();
+  panes.splice(index,1,{...cell,[end]:at},{...cell,[start]:at,opening:'fixed'});
+  panes.sort((a,b)=>a.top-b.top||a.left-b.left);
+  storePanes(s,panes);
+}
+let lastTap=null,quickOpenedAt=-Infinity;
+// A compatibility click from the second tap must not activate the newly opened dialog.
+$('quickOpening').addEventListener('click',e=>{
+  if(performance.now()-quickOpenedAt<250){e.preventDefault();e.stopImmediatePropagation();}
+},true);
+function quickTap(s,p){
+  const panes=framePanes(s),index=paneAt(s,p,panes),now=performance.now();
+  if(index<0){lastTap=null;return}
+  const repeat=lastTap&&lastTap.shape===s&&lastTap.index===index&&now-lastTap.time<=450
+    &&Math.hypot(p.x-lastTap.x,p.y-lastTap.y)*zoom<=18;
+  if(!repeat){lastTap={shape:s,index,x:p.x,y:p.y,time:now};return}
+  lastTap=null;
+  $('quickChoices').replaceChildren(...Object.entries(openingTypes).map(([value,name])=>{
+    const b=document.createElement('button');b.textContent=(panes[index].opening===value?'✓ ':'')+name;
+    b.onclick=()=>{
+      if(panes[index].opening!==value){checkpoint();panes[index].opening=value;storePanes(s,panes);render()}
+      $('quickOpening').close();
+    };
+    return b;
+  }));
+  quickOpenedAt=performance.now();$('quickOpening').showModal();
+}
+function tap(p,index){
+  lastTap=null;
+  if(tool==='text'){noteEditor(-1,p)}else if(tool==='window'||tool==='door'){
+    const door=tool==='door', w=door?110:100*sectionCount,h=door?260:180;
+    checkpoint();selected=shapes.push({type:tool,...placement(p.x-w/2,p.y-h/2,w,h).pos,w,h,widthMm:door?900:800*sectionCount,heightMm:door?2100:1450,dividers:door?[]:Array.from({length:sectionCount-1},(_,i)=>(i+1)/sectionCount),swing:true})-1;
+  }else if(index>=0&&['divider','horizontalDivider'].includes(tool)&&['window','door'].includes(shapes[index].type)){
+    const s=shapes[index];selected=index;
+    addDivider(s,p,tool==='horizontalDivider');
+  }else selected=index;
+  setTool('select');
+}
+function restoreCursor(){canvas.style.cursor=tool==='select'?'default':'crosshair';}
+function cancelGesture(){
+  const g=gesture;if(!g)return;
+  clearTimeout(g.timer);gesture=null;
+  if(g.mode==='groupMove')for(const o of g.origins)if(shapes[o.i])Object.assign(shapes[o.i],{x:o.x,y:o.y});
+  if(g.prior)selectGroup(g.prior);
+  lastTap=null;restoreCursor();
+}
+function touchPair(){return [...touchPoints.entries()].slice(0,2);}
+function beginPinch(){
+  const pair=touchPair();if(pair.length<2){pinch=null;return;}
+  const [[a,p],[b,q]]=pair,center={x:(p.x+q.x)/2,y:(p.y+q.y)/2};
+  pinch={ids:[a,b],distance:Math.max(1,Math.hypot(p.x-q.x,p.y-q.y)),zoom,anchor:world(center)};
+}
+function updatePinch(){
+  if(!pinch)return;
+  const [p,q]=pinch.ids.map(id=>touchPoints.get(id));if(!p||!q)return;
+  const center={x:(p.x+q.x)/2,y:(p.y+q.y)/2};
+  zoom=Math.max(.05,Math.min(8,pinch.zoom*Math.hypot(p.x-q.x,p.y-q.y)/pinch.distance));
+  offset={x:center.x-pinch.anchor.x*zoom,y:center.y-pinch.anchor.y*zoom};render();
+}
+canvas.oncontextmenu=e=>e.preventDefault();
+canvas.onpointerdown=e=>{
+  const isTouch=e.pointerType==='touch',rightPan=e.pointerType==='mouse'&&e.button===2;
+  if(isTouch){
+    e.preventDefault();touchPoints.set(e.pointerId,screen(e));canvas.setPointerCapture(e.pointerId);
+    if(touchPoints.size>=2){
+      if(!touchNavigation){cancelGesture();lastTap=null;touchNavigation=true;}
+      if(!pinch)beginPinch();render();return;
+    }
+    if(touchNavigation)return;
+  }
+  if(gesture||touchNavigation||(!rightPan&&e.button!==0))return;
+  const pixel=screen(e);
+  if(!rightPan){const i=pageAt(pixel);if(i>=0&&i!==pageIndex){if(!changePage(i,false))return;}}
+  const p=world(pixel),index=hit(p);
+  if(!isTouch)canvas.setPointerCapture(e.pointerId);
+  const g=gesture={id:e.pointerId,pixel,p,index,offset:{...offset},mode:'pending'};
+  if(rightPan){
+    e.preventDefault();g.mode='pan';g.rightPan=true;canvas.style.cursor='grabbing';lastTap=null;return;
+  }
+  if(tool!=='select'&&index<0&&!inside(p,DRAW_AREA)){g.mode='ignored';return;}
+  if(index>=0&&(tool==='select'||(['pencil','arrow','doubleArrow'].includes(tool)&&shapes[index]?.type==='line'))&&!e.shiftKey){g.holdTarget=index;g.holdStart=performance.now();g.holdTolerance=isTouch?14:7;g.timer=setTimeout(()=>{if(gesture===g&&!g.holdCanceled&&!g.dragged&&!touchNavigation){g.mode='hold';g.target=index;render();}},550);}
+  const dimension=(tool==='select'||['pencil','arrow','doubleArrow'].includes(tool))?dimensionHit(p,tool==='select'):null;
+  if(dimension){clearTimeout(g.timer);g.holdCanceled=true;g.mode='dimension';g.dimension=dimension;lastTap=null;return;}
+  if(tool==='select'){
+    const handle=resizeHandle(p);if(handle){g.mode='resize';g.original=structuredClone(shapes[selected]);g.before=JSON.stringify(shapes);g.handle=handle;clearTimeout(g.timer);g.holdCanceled=true;return;}
+    g.prior=[...group];g.additive=e.shiftKey;
+    if(e.shiftKey&&index>=0){lastTap=null;if(group.has(index))group.delete(index);else group.add(index);selectGroup([...group]);g.mode='selectTap';render();return;}
+    if(!e.shiftKey&&(group.has(index)||inside(p,selectionBounds(chosen()),6/zoom))){g.mode='groupMove';}
+    else if(!e.shiftKey&&index>=0){selectGroup([index]);g.mode='groupMove';}
+    else{lastTap=null;g.mode='marquee';g.tip=p;if(!g.additive)selectGroup([]);}
+    if(g.mode==='groupMove'){g.origins=chosen().filter(i=>!shapes[i].locked).map(i=>({i,x:shapes[i].x,y:shapes[i].y}));g.step=cellSize();g.before=JSON.stringify(shapes);canvas.style.cursor='move';}
+    render();return;
+  }
+  if(['pencil','arrow','doubleArrow','rectangle','ellipse','poly'].includes(tool)){g.mode='pencil';g.drawTool=tool;g.start=g.tip=pencilNode(p);lastTap=null;return;}
+};
+canvas.onpointermove=e=>{
+  if(e.pointerType==='touch'&&touchPoints.has(e.pointerId)){
+    touchPoints.set(e.pointerId,screen(e));
+    if(touchNavigation){e.preventDefault();updatePinch();return;}
+  }
+  const g=gesture;if(g?.id!==e.pointerId)return;
+  const p=screen(e),dx=p.x-g.pixel.x,dy=p.y-g.pixel.y;
+  if(g.mode==='hold')return;
+  if(g.holdTarget!==undefined&&!g.holdCanceled){if(Math.hypot(dx,dy)>g.holdTolerance){clearTimeout(g.timer);g.holdCanceled=true;}else return;}
+  if(g.mode==='dimension'){if(Math.hypot(dx,dy)>8)g.mode='ignored';return;}
+  if(g.mode==='resize'){resizeObject(g,world(p));render();return;}
+  if(g.mode==='pencil'){g.tip=pencilNode(world(p));render();return;}
+  if(g.mode==='marquee'){g.tip=world(p);const r=rectBetween(g.p,g.tip);const ids=shapes.map((s,i)=>inside({x:s.x,y:s.y},r)&&inside({x:s.x+s.w,y:s.y+s.h},r)?i:-1).filter(i=>i>=0);selectGroup([...new Set([...(g.additive?g.prior:[]),...ids])]);render();return;}
+  if(g.mode==='groupMove'){
+    if(!g.dragged&&Math.hypot(dx,dy)<=6)return;
+    g.dragged=true;lastTap=null;let mx=Math.round(dx/zoom/g.step)*g.step,my=Math.round(dy/zoom/g.step)*g.step;const snap=alignMove(g,mx,my);mx=snap.x;my=snap.y;g.changed=!!(mx||my);
+    for(const o of g.origins){shapes[o.i].x=o.x+mx;shapes[o.i].y=o.y+my;}render();return;
+  }
+  if(g.mode==='pan'){offset={x:g.offset.x+dx,y:g.offset.y+dy};render();return;}
+  if(g.mode==='pending'&&Math.hypot(dx,dy)>6)g.mode='ignored';
+};
+function end(e){
+  if(e.pointerType==='touch'&&touchPoints.has(e.pointerId)){
+    touchPoints.delete(e.pointerId);
+    if(touchNavigation){
+      if(pinch?.ids.includes(e.pointerId)||!pinch)beginPinch();
+      if(!touchPoints.size){touchNavigation=false;pinch=null;restoreCursor();syncVisiblePage();}
+      lastTap=null;render();return;
+    }
+  }
+  const g=gesture;if(g?.id!==e.pointerId)return;
+  if(e.type!=='pointerup'){cancelGesture();render();return;}
+  clearTimeout(g.timer);
+  if(g.holdTarget!==undefined&&!g.holdCanceled&&!g.dragged&&performance.now()-g.holdStart>=550&&Math.hypot(screen(e).x-g.pixel.x,screen(e).y-g.pixel.y)<=g.holdTolerance){g.mode='hold';g.target=g.holdTarget;}
+  gesture=null;restoreCursor();
+  if(g.rightPan){syncVisiblePage();render();return;}
+  if(g.mode==='dimension'){openInlineDimension(g.dimension.s,g.dimension.key);render();return;}
+  if(g.mode==='hold'){selectGroup([g.target]);if(shapes[g.target]?.type==='line'&&!shapes[g.target].locked)openInlineDimension(shapes[g.target],'sizeMm');else openObject();render();return;}
+  if(g.mode==='resize'){past.push(g.before);future=[];persist();render();return;}
+  if(['marquee','groupMove','selectTap'].includes(g.mode)){
+    if(g.mode==='groupMove'&&g.changed){lastTap=null;past.push(g.before);if(past.length>40)past.shift();future=[];persist();}
+    else if(g.mode==='groupMove'&&!g.dragged&&group.size===1&&group.has(g.index)&&['window','door'].includes(shapes[g.index]?.type)){quickTap(shapes[g.index],g.p);}
+    else lastTap=null;
+    render();return;
+  }
+  if(g.mode==='pencil'){
+    const tip=pencilNode(world(screen(e)));
+    if(tip.x!==g.start.x||tip.y!==g.start.y){checkpoint();selected=shapes.push(segment(g.start,tip,g.drawTool))-1;}
+    render();return;
+  }
+  if(g.mode==='pending')tap(g.p,g.index);
+  else lastTap=null;
+  render();
+}
+canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=end;
+window.addEventListener('blur',()=>{cancelGesture();touchPoints.clear();pinch=null;touchNavigation=false;lastTap=null;render();});
+function edit(){
+  const s=shapes[selected];if(!s)return;if(['line','rectangle','ellipse','photo'].includes(s.type)){openObject();return;}
+  if(s.type==='text'){noteEditor(selected,null);return}
+  const panes=framePanes(s),rows=[...new Set(panes.map(cell=>cell.top))];
+  $('openings').replaceChildren(...panes.map((cell,i)=>{
+    const direction=cell.opening,label=document.createElement('label'),select=document.createElement('select');
+    const row=rows.indexOf(cell.top)+1,col=panes.slice(0,i+1).filter(pane=>pane.top===cell.top).length;
+    label.textContent=(rows.length>1?'რიგი '+row+' · ':'')+'სექცია '+col+' · გაღება';
+    for(const [value,name] of Object.entries(openingTypes))select.add(new Option(name,value));
+    if(direction==='top'){
+      const previous=new Option('ძველი პარამეტრი','top');previous.disabled=true;select.add(previous);
+    }
+    select.value=direction;label.append(select);return label;
+  }));
+  $('properties').showModal();
+}
+$('cancel').onclick=()=>$('properties').close();
+$('propertyForm').onsubmit=()=>{
+  const s=shapes[selected];checkpoint();const inputs=$('openings').querySelectorAll('select');storePanes(s,framePanes(s).map((cell,i)=>({...cell,opening:inputs[i].value})));render();
+};
+function remove(){const ids=chosen();if(!ids.length||gesture)return;checkpoint();shapes=shapes.filter((s,i)=>!ids.includes(i));selectGroup([]);render();persist();}
+document.addEventListener('keydown',e=>{
+  if(e.target.matches('input,textarea')||document.querySelector('dialog[open]'))return;
+  if(e.key==='Delete'){e.preventDefault();remove()}
+  if(e.key==='Escape'&&tool==='select'&&!gesture){selectGroup([]);render();}
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='c'&&chosen().length){e.preventDefault();copySelection()}
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='v'&&clipboard.length){e.preventDefault();pasteSelection()}
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='d'&&chosen().length){e.preventDefault();duplicateSelection()}
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='a'&&tool==='select'){e.preventDefault();selectGroup(shapes.map((s,i)=>i));render();}
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();history(e.shiftKey)}
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();history(true)}
+});
+let stream=null,cameraRequest=0;
+function stopCamera(){
+  cameraRequest++;stream?.getTracks().forEach(track=>track.stop());stream=null;
+  $('live').srcObject=null;$('live').hidden=true;$('shutter').hidden=true;
+}
+$('photoDialog').addEventListener('close',stopCamera);
+$('fileChoice').onclick=()=>{$('photoDialog').close();$('imageFile').click()};
+$('cameraChoice').onclick=async()=>{
+  if(navigator.maxTouchPoints&&'capture' in $('cameraFile')){
+    $('photoDialog').close();$('cameraFile').click();return;
+  }
+  stopCamera();const request=cameraRequest;
+  try{
+    const media=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+    if(request!==cameraRequest||!$('photoDialog').open){media.getTracks().forEach(t=>t.stop());return}
+    stream=media;$('live').srcObject=media;$('live').hidden=false;$('shutter').hidden=false;$('cameraStatus').textContent='';
+  }catch{if(request===cameraRequest)$('cameraStatus').textContent='კამერა ვერ ჩაირთო. შეამოწმე კამერის წვდომა ან აირჩიე ფოტო მოწყობილობიდან.'}
+};
+$('shutter').onclick=()=>{
+  const v=$('live');if(!v.videoWidth)return;
+  const shot=document.createElement('canvas');shot.width=v.videoWidth;shot.height=v.videoHeight;
+  shot.getContext('2d').drawImage(v,0,0);const projectId=current.id;$('photoDialog').close();
+  shot.toBlob(blob=>{if(blob&&current.id===projectId)addPhoto(blob)},'image/jpeg',.9);
+};
+$('imageFile').onchange=$('cameraFile').onchange=e=>{
+  const file=e.target.files[0];e.target.value='';if(file)addPhoto(file);
+};
+async function addPhoto(file){
+  const projectId=current?.id;
+  if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>10*1024*1024){notify('აირჩიე JPG, PNG ან WebP ფოტო (10 მბ-მდე)');return}
+  try{
+    const source=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file)});
+    const img=cachedImage(source);await img.decode();if(current?.id!==projectId)return;
+    const p=world({x:canvas.clientWidth/2,y:canvas.clientHeight/2}),w=160,h=w*img.naturalHeight/img.naturalWidth;
+    checkpoint();selected=shapes.push({type:'photo',source,...placement(p.x-w/2,p.y-h/2,w,h).pos,w,h})-1;
+    setTool('select');selectGroup([selected]);render();
+  }catch{notify('ფოტო ვერ გაიხსნა')}
+};
+function download(blob,name){
+  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;
+  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+}
+// Embed the rendered sheet in a single A4 landscape PDF, entirely offline.
+function pdfDocument(images){const enc=new TextEncoder(),parts=[],offsets=[0];let n=0;function add(v){const b=typeof v==='string'?enc.encode(v):v;parts.push(b);n+=b.length;}function obj(i,v){offsets[i]=n;add(i+' 0 obj\n');add(v);add('\nendobj\n');}add('%PDF-1.4\n');obj(1,'<< /Type /Catalog /Pages 2 0 R >>');obj(2,'<< /Type /Pages /Count '+images.length+' /Kids ['+images.map((_,i)=>(3+i*3)+' 0 R').join(' ')+'] >>');images.forEach((jpeg,i)=>{const id=3+i*3;obj(id,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /Sheet '+(id+1)+' 0 R >> >> /Contents '+(id+2)+' 0 R >>');offsets[id+1]=n;add((id+1)+' 0 obj\n<< /Type /XObject /Subtype /Image /Width 1190 /Height 1684 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+jpeg.length+' >>\nstream\n');add(jpeg);add('\nendstream\nendobj\n');const d='q 595 0 0 842 0 0 cm /Sheet Do Q';obj(id+2,'<< /Length '+d.length+' >>\nstream\n'+d+'\nendstream');});const x=n;add('xref\n0 '+offsets.length+'\n0000000000 65535 f \n');offsets.slice(1).forEach(o=>add(String(o).padStart(10,'0')+' 00000 n \n'));add('trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+x+'\n%%EOF');return new Blob(parts,{type:'application/pdf'});}
+async function exportPdf(){
+ if(!current)return;if(inlineTarget&&!commitInlineDimension())return;
+ pages[pageIndex]=shapes;const exportPages=structuredClone(pages),exportName=current.name,exportFields=fieldValues();save.disabled=true;
+ try{const images=[];for(const [i,items] of exportPages.entries()){
+ await Promise.all(items.filter(s=>s.type==='photo').map(s=>cachedImage(s.source).decode()));
+ const sheet=document.createElement('canvas');sheet.width=1190;sheet.height=1684;const c=sheet.getContext('2d');c.scale(2,2);
+ drawLetterhead(c,exportFields,i+1,exportPages.length);const a=DRAW_AREA;
+ if(items.length){const x=Math.min(...items.map(s=>s.x-(['window','door'].includes(s.type)?46:4))),y=Math.min(...items.map(s=>s.y-(['window','door'].includes(s.type)?48:18))),r=Math.max(...items.map(s=>s.x+s.w+6)),b=Math.max(...items.map(s=>s.y+s.h+(['window','door'].includes(s.type)?32:6)));
+ c.save();if(x<a.x||y<a.y||r>a.x+a.w||b>a.y+a.h){const w=Math.max(1,r-x),h=Math.max(1,b-y),k=Math.min(1,(a.w-16)/w,(a.h-16)/h);c.translate(a.x+(a.w-w*k)/2,a.y+(a.h-h*k)/2);c.scale(k,k);c.translate(-x,-y);}
+ items.forEach(s=>paint(c,s,false));c.restore();}
+ const blob=await new Promise(ok=>sheet.toBlob(ok,'image/jpeg',.95));images.push(new Uint8Array(await blob.arrayBuffer()));}
+ const pdf=pdfDocument(images),file=new File([pdf],exportName+'.pdf',{type:'application/pdf'});
+ if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file]});return;}catch(e){if(e.name==='AbortError')return;}}
+ download(pdf,file.name);notify('PDF მზადაა — მიამაგრე WhatsApp-ში');
+ }catch(e){console.error(e);notify('PDF ვერ შეიქმნა');}finally{save.disabled=false;}
+}
+
+let db,current,deleteBusy=false;
+const trashSvg='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg>';
+const deleteDialog=document.createElement('dialog');deleteDialog.id='deleteDialog';deleteDialog.innerHTML='<h2 id="deleteTitle">წაშლა</h2><p id="deleteMessage"></p><footer><button id="deleteCancel" type="button">გაუქმება</button><button id="deleteConfirm" class="danger-confirm" type="button">წაშლა</button></footer>';document.body.append(deleteDialog);
+function confirmDelete(title,message){return new Promise(resolve=>{let accepted=false;$('deleteTitle').textContent=title;$('deleteMessage').textContent=message;$('deleteCancel').onclick=()=>deleteDialog.close();$('deleteConfirm').onclick=()=>{accepted=true;deleteDialog.close();};deleteDialog.addEventListener('close',()=>resolve(accepted),{once:true});deleteDialog.showModal();$('deleteCancel').focus();});}
+async function deleteProject(record){
+ if(deleteBusy)return;deleteBusy=true;
+ try{
+  if(!await confirmDelete('პროექტის წაშლა','წავშალოთ პროექტი „'+record.name+'“ ყველა ფურცელთან ერთად? მოქმედება შეუქცევადია.'))return;
+  const active=current?.id===record.id;
+  if(active&&!await persist())return;
+  await transaction('readwrite',store=>store.delete(record.id));
+  if(active){closeInlineDimension();current=null;pages=[[]];pageIndex=0;shapes=pages[0];past=[];future=[];clipboard=[];selectGroup([]);lastTap=null;contacts.forEach(id=>$(id).value='');$('projectsButton').textContent='პროექტები ▾';$('closeManager').hidden=true;setTool('select');pageLabel();fit();}
+  await listProjects();notify('პროექტი წაიშალა');
+ }catch(e){$('managerError').textContent='პროექტის წაშლა ვერ მოხერხდა.';}finally{deleteBusy=false;}
+}
+async function deletePage(i){
+ if(!current||gesture||deleteBusy||i<0||i>=pages.length)return;
+ if(inlineTarget&&!commitInlineDimension())return;
+ deleteBusy=true;
+ try{
+  if(!await confirmDelete('ფურცლის წაშლა',pages.length===1?'ბოლო ფურცლის წაშლით პროექტში დარჩება ერთი ცარიელი ფურცელი. გავაგრძელოთ?':'წავშალოთ ფურცელი №'+(i+1)+' ყველა მისი ობიექტით?'))return;
+  pages[pageIndex]=shapes;
+  const oldPages=pages,oldIndex=pageIndex,oldShapes=shapes;
+  pages=pages.filter((_,j)=>j!==i);if(!pages.length)pages=[[]];
+  pageIndex=Math.max(0,Math.min(oldIndex-(i<oldIndex?1:0),pages.length-1));shapes=pages[pageIndex];
+  if(!await persist()){pages=oldPages;pageIndex=oldIndex;shapes=oldShapes;pageLabel();render();return;}
+  closeInlineDimension();past=[];future=[];selectGroup([]);lastTap=null;setTool('select');pageLabel();fit();
+  if(overview.open)renderPageThumbs();notify('ფურცელი წაიშალა');
+ }finally{deleteBusy=false;}
+}
+function transaction(mode,action){
+  return new Promise((resolve,reject)=>{
+    if(!db){reject(Error('საცავი მიუწვდომელია'));return;}
+    const tx=db.transaction('projects',mode),request=action(tx.objectStore('projects'));
+    tx.oncomplete=()=>resolve(request.result);tx.onabort=()=>reject(tx.error);
+  });
+}
+
+async function persist(){
+  if(!current)return true;
+  try{
+    pages[pageIndex]=shapes;const record={...current,shapes:pages[0],pages,pageIndex,fields:contacts.map(id=>$(id).value)};
+    await transaction('readwrite',store=>store.put(record));return true;
+  }catch{
+    const message='პროექტი ვერ შეინახა. შეამოწმე ბრაუზერის თავისუფალი სივრცე.';
+    $('managerError').textContent=message;notify(message);return false;
+  }
+}
+function activate(record){
+  closeInlineDimension();
+  current={id:record.id,name:record.name};pages=Array.isArray(record.pages)&&record.pages.length?record.pages:[record.shapes||[]];pageIndex=Math.max(0,Math.min(record.pageIndex||0,pages.length-1));shapes=pages[pageIndex];pageLabel();
+  contacts.forEach((id,i)=>$(id).value=record.fields?.[i]||'');if(!$('orderNo').value)$('orderNo').value=record.name;
+  past=[];future=[];selectGroup([]);clipboard=[];setTool('select');lastTap=null;fit();
+  $('projectsButton').textContent='პროექტები ▾ · '+record.name;
+  $('manager').close();
+}
+async function listProjects(){
+  const records=await transaction('readonly',store=>store.getAll());
+  $('projectList').replaceChildren();
+  for(const record of records.sort((a,b)=>a.name.localeCompare(b.name,'ka'))){
+    const row=document.createElement('div');row.className='project-row';
+    const b=document.createElement('button');b.className='project-open';b.textContent=record.name;b.onclick=()=>{if(!deleteBusy)activate(record);};
+    const del=document.createElement('button');del.type='button';del.className='delete-action';del.title='პროექტის წაშლა';del.setAttribute('aria-label','პროექტის წაშლა: '+record.name);del.innerHTML=trashSvg;del.onclick=()=>deleteProject(record);row.append(b,del);$('projectList').append(row);
+  }
+}
+async function manager(){
+  if(current&&!await persist())return;
+  $('managerError').textContent='';$('manager').showModal();
+  $('closeManager').hidden=!current;
+  try{await listProjects();}catch{$('managerError').textContent='შენახული პროექტები ვერ გაიხსნა.'}
+}
+$('createProject').onsubmit=async e=>{
+  e.preventDefault();if(deleteBusy)return;const name=projectPrefix()+$('projectName').value.trim();
+  const record={id:globalThis.crypto?.randomUUID?.()||Date.now()+'-'+Math.random().toString(36).slice(2),name,fields:[],shapes:[],pages:[[]],pageIndex:0};
+  try{await transaction('readwrite',store=>store.add(record));$('projectName').value='';activate(record)}
+  catch{$('managerError').textContent='პროექტის შექმნა ვერ მოხერხდა.'}
+};
+$('manager').oncancel=e=>{if(!current)e.preventDefault()};
+$('closeManager').onclick=()=>$('manager').close();
+$('projectsButton').onclick=manager;
+contacts.forEach(id=>$(id).addEventListener('input',()=>{persist();render()}));
+
+let pages=[shapes],pageIndex=0;
+const PAGE_STRIDE=PAPER.h+85;
+function projectPrefix(){const d=new Date();return String(d.getMonth()+1).padStart(2,'0')+String(d.getFullYear()).slice(-2)+'-20';}
+$('projectName').placeholder=projectPrefix()+'…';$('projectName').required=false;
+function pageLabel(){ $('pageLabel').textContent=(pageIndex+1)+' / '+pages.length;$('prevPage').disabled=pageIndex===0;$('nextPage').disabled=pageIndex===pages.length-1; }
+function changePage(i,recenter=true){
+  if(!current||gesture||i<0||i>=pages.length)return false;
+  if(inlineTarget&&!commitInlineDimension())return false;
+  if(i!==pageIndex){pages[pageIndex]=shapes;offset.y+=(i-pageIndex)*PAGE_STRIDE*zoom;pageIndex=i;shapes=pages[i];past=[];future=[];selectGroup([]);lastTap=null;}
+  pageLabel();if(recenter)fit();else render();persist();return true;
+}
+function switchPage(i){return changePage(i,true);}
+function pageAt(pixel){const p=world(pixel),globalY=p.y+pageIndex*PAGE_STRIDE,i=Math.floor(globalY/PAGE_STRIDE);return i>=0&&i<pages.length&&p.x>=0&&p.x<=PAPER.w&&globalY-i*PAGE_STRIDE<=PAPER.h?i:-1;}
+function syncVisiblePage(){const p=world({x:canvas.clientWidth/2,y:canvas.clientHeight/2});const i=Math.max(0,Math.min(pages.length-1,Math.round((p.y+pageIndex*PAGE_STRIDE-PAPER.h/2)/PAGE_STRIDE)));if(i!==pageIndex)changePage(i,false);}
+const controls=document.createElement('div');controls.style.cssText='position:absolute;bottom:16px;left:12px;display:flex;align-items:center;gap:4px;background:white;padding:5px;border:1px solid #d8e0e6;border-radius:9px;box-shadow:0 3px 12px #25394520;z-index:2';controls.innerHTML='<button id="prevPage" title="წინა ფურცელი" aria-label="წინა ფურცელი">‹</button><span id="pageLabel">1 / 1</span><button id="nextPage" title="შემდეგი ფურცელი" aria-label="შემდეგი ფურცელი">›</button><button id="pageOverview" title="ფურცლების მინიატურები" aria-label="ფურცლების მინიატურები">▦</button><button id="deleteCurrentPage" title="მიმდინარე ფურცლის წაშლა" aria-label="მიმდინარე ფურცლის წაშლა" class="delete-action">'+trashSvg+'</button><button id="moreTools" title="დამატებითი ხელსაწყოები">⋯</button>';document.querySelector('main').append(controls);
+for(const b of controls.querySelectorAll('button'))b.style.cssText='width:32px;height:34px;font-size:21px';
+const addPageButton=document.createElement('button');addPageButton.id='addPage';addPageButton.type='button';addPageButton.textContent='+ ახალი ფურცელი';addPageButton.style.cssText='position:absolute;height:34px;border:1px solid #344756;border-radius:4px;background:#e5edf3;color:#203041;font-weight:600;white-space:nowrap;overflow:hidden;touch-action:manipulation;';document.querySelector('main').append(addPageButton);
+function positionAddPage(){const x=offset.x+PAPER.x*zoom,y=offset.y+(PAPER.y+PAPER.h+(pages.length-1-pageIndex)*PAGE_STRIDE)*zoom+12,w=PAPER.w*zoom;const left=Math.max(8,x),right=Math.min(canvas.clientWidth-8,x+w);addPageButton.hidden=!current||right-left<100||y<0||y+34>canvas.clientHeight;addPageButton.style.left=left+'px';addPageButton.style.top=y+'px';addPageButton.style.width=Math.max(0,right-left)+'px';}
+const overview=document.createElement('dialog');overview.style.cssText='width:min(650px,94vw);max-height:85dvh;overflow:auto';overview.innerHTML='<h2>ფურცლები</h2><div id="pageThumbs" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(95px,1fr));gap:12px"></div><footer><button id="closeOverview">დახურვა</button></footer>';document.body.append(overview);
+$('closeOverview').onclick=()=>overview.close();
+function renderPageThumbs(){pages[pageIndex]=shapes;const grid=$('pageThumbs');grid.replaceChildren();pages.forEach((items,i)=>{const b=document.createElement('button');b.style.cssText='display:grid;gap:6px;padding:6px;border:1px solid '+(i===pageIndex?'#008580':'#d8e0e6')+';background:#eef3f5;color:#203041';const c=document.createElement('canvas');c.width=180;c.height=255;c.style.cssText='width:100%;height:auto;background:white;aspect-ratio:595/842';const g=c.getContext('2d');g.scale(180/PAPER.w,255/PAPER.h);drawLetterhead(g,fieldValues(),i+1,pages.length,false);items.forEach(s=>paint(g,s,false));b.append(c,document.createTextNode('ფურცელი '+(i+1)));b.onclick=()=>{overview.close();switchPage(i);};const card=document.createElement('div');card.className='page-card';const del=document.createElement('button');del.type='button';del.className='delete-action';del.textContent='წაშლა';del.setAttribute('aria-label','ფურცლის წაშლა: '+(i+1));del.onclick=()=>deletePage(i);card.append(b,del);grid.append(card);});}
+$('pageOverview').onclick=()=>{if(!current||gesture||deleteBusy)return;if(inlineTarget&&!commitInlineDimension())return;renderPageThumbs();overview.showModal();};
+$('deleteCurrentPage').onclick=()=>deletePage(pageIndex);
+$('prevPage').onclick=()=>switchPage(pageIndex-1);$('nextPage').onclick=()=>switchPage(pageIndex+1);addPageButton.onclick=()=>{if(!current||gesture)return;if(inlineTarget&&!commitInlineDimension())return;pages[pageIndex]=shapes;pages.push([]);switchPage(pages.length-1);};pageLabel();
+const dlg=document.createElement('dialog');dlg.innerHTML=`<h2 id="objTitle">ობიექტის პარამეტრები</h2><form id="objForm"><label>ფერი<input id="objColor" type="color"></label><label>სისქე<input id="objWeight" type="number" min="1" max="12"></label><label>სტილი<select id="objDash"><option value="solid">უწყვეტი</option><option value="dash">წყვეტილი</option><option value="dot">წერტილოვანი</option></select></label><label>ისარი<select id="objArrow"><option value="">არა</option><option value="start">დასაწყისი</option><option value="end">ბოლო</option><option value="both">ორივე</option></select></label><footer><button type="button" id="objClose">დახურვა</button><button class="primary">გამოყენება</button></footer></form><div class="choices" style="margin-top:12px"><div id="objInlineEdit" style="display:grid;gap:6px"></div><button id="objRotate">90° შემობრუნება</button><button id="objFlip">სარკისებური შებრუნება</button><button id="objCopy">დუბლირება</button><button id="objLock">დაბლოკვა / განბლოკვა</button><button id="objFront">წინა პლანზე</button><button id="objDelete">წაშლა</button></div><footer id="objObjectFooter"><button type="button" id="objObjectClose">დახურვა</button></footer>`;document.body.append(dlg);
+function openObject(){const s=shapes[selected];if(!s)return;const isLine=s.type==='line';$('objTitle').textContent=isLine?'ხაზის პარამეტრები':'ობიექტის პარამეტრები';$('objForm').style.display=isLine?'':'none';$('objObjectFooter').style.display=isLine?'none':'';populateObjectEditor(s);$('objColor').value=s.color||'#203041';$('objWeight').value=s.weight||2;$('objDash').value=s.dash||'solid';$('objArrow').value=s.arrow||'';dlg.showModal();}
+$('objClose').onclick=$('objObjectClose').onclick=()=>dlg.close();$('objForm').onsubmit=e=>{e.preventDefault();const s=shapes[selected];if(!s||s.type!=='line')return;checkpoint();Object.assign(s,{color:$('objColor').value,weight:Number($('objWeight').value),dash:$('objDash').value,arrow:$('objArrow').value});dlg.close();render();};
+function action(fn){const s=shapes[selected];if(!s)return;checkpoint();fn(s);dlg.close();render();persist();}
+function populateObjectEditor(s){
+  const host=$('objInlineEdit');host.replaceChildren();
+  host.hidden=!['window','door','text'].includes(s.type);host.style.display=host.hidden?'none':'grid';
+  if(['window','door'].includes(s.type)){
+    const panes=framePanes(s),rows=[...new Set(panes.map(c=>c.top))];
+    panes.forEach((cell,i)=>{
+      const label=document.createElement('label'),input=document.createElement('select');
+      const row=rows.indexOf(cell.top)+1,col=panes.slice(0,i+1).filter(c=>c.top===cell.top).length;
+      label.textContent=(rows.length>1?'რიგი '+row+' · ':'')+'სექცია '+col+' · გაღება';
+      for(const [value,name] of Object.entries(openingTypes))input.add(new Option(name,value));
+      if(!Object.hasOwn(openingTypes,cell.opening))input.add(new Option('ძველი პარამეტრი',cell.opening));
+      input.value=cell.opening;input.disabled=!!s.locked;
+      input.onchange=()=>{if(s.locked||!shapes.includes(s))return;const cells=framePanes(s);if(!cells[i]||cells[i].opening===input.value)return;checkpoint();storePanes(s,cells.map((c,j)=>j===i?{...c,opening:input.value}:c));render();persist();};
+      label.append(input);host.append(label);
+    });
+  }else if(s.type==='text'){
+    const label=document.createElement('label'),input=document.createElement('textarea'),apply=document.createElement('button');label.textContent='ტექსტი';input.rows=3;input.maxLength=500;input.value=s.text||'';input.disabled=!!s.locked;label.append(input);apply.type='button';apply.className='primary';apply.textContent='ტექსტის შენახვა';apply.disabled=!!s.locked;apply.onclick=()=>{const text=input.value.trim();if(!text||s.locked||!shapes.includes(s)||text===s.text)return;checkpoint();Object.assign(s,{text,...(({w,h})=>({w,h}))(noteLines(text))});render();persist();};host.append(label,apply);
+  }
+}
+$('objCopy').onclick=()=>{dlg.close();duplicateSelection();};$('objDelete').onclick=()=>{dlg.close();remove();};$('objLock').onclick=()=>action(s=>s.locked=!s.locked);$('objFront').onclick=()=>action(s=>{shapes.splice(selected,1);shapes.push(s);selectGroup([shapes.length-1]);});$('objRotate').onclick=()=>action(s=>{if(s.type==='line'){[s.w,s.h]=[s.h,s.w];s.rises=!s.rises;}else if(['window','door'].includes(s.type)){const p=framePanes(s).map(c=>({...c,left:1-c.bottom,right:1-c.top,top:c.left,bottom:c.right,opening:'fixed'}));storePanes(s,p);[s.w,s.h]=[s.h,s.w];[s.widthMm,s.heightMm]=[s.heightMm,s.widthMm];}else [s.w,s.h]=[s.h,s.w];});$('objFlip').onclick=()=>action(s=>{if(s.type==='line'){s.rises=!s.rises;if(s.arrow==='start')s.arrow='end';else if(s.arrow==='end')s.arrow='start';}else if(['window','door'].includes(s.type))storePanes(s,framePanes(s).map(c=>({...c,left:1-c.right,right:1-c.left,opening:({left:'right',right:'left',leftTilt:'rightTilt',rightTilt:'leftTilt'})[c.opening]||c.opening})));});
+function paintGeometry(c,s,active){c.save();c.strokeStyle=c.fillStyle=active?'#008580':s.color||'#203041';c.lineWidth=s.weight||2;c.setLineDash(s.dash==='dash'?[8,5]:s.dash==='dot'?[2,5]:[]);if(s.type==='rectangle')c.strokeRect(s.x,s.y,s.w,s.h);else if(s.type==='ellipse'){c.beginPath();c.ellipse(s.x+s.w/2,s.y+s.h/2,Math.max(.1,s.w/2),Math.max(.1,s.h/2),0,0,Math.PI*2);c.stroke();}else{const [a,b]=ends(s);line(c,a.x,a.y,b.x,b.y);c.setLineDash([]);const angle=Math.atan2(b.y-a.y,b.x-a.x);function head(p,t){c.beginPath();c.moveTo(p.x,p.y);c.lineTo(p.x-9*Math.cos(t-.45),p.y-9*Math.sin(t-.45));c.lineTo(p.x-9*Math.cos(t+.45),p.y-9*Math.sin(t+.45));c.closePath();c.fill();}if(['both','start'].includes(s.arrow))head(a,angle+Math.PI);if(['both','end'].includes(s.arrow))head(b,angle);}if(s.sizeMm){c.font='600 13px system-ui';c.textAlign='center';c.fillText(s.sizeMm+' მმ',s.x+s.w/2,s.y+s.h/2-7);}c.restore();}
+function handles(){const s=shapes[selected];if(tool!=='select'||!s||s.locked||s.type==='line')return [];return [[0,0],[1,0],[0,1],[1,1]].map(([a,b])=>({a,b,x:s.x+a*s.w,y:s.y+b*s.h}));}function resizeHandle(p){return handles().find(h=>Math.hypot(h.x-p.x,h.y-p.y)<12/zoom);}function drawHandles(){ctx.save();ctx.fillStyle='white';ctx.strokeStyle='#008580';ctx.lineWidth=1.5/zoom;for(const h of handles()){ctx.fillRect(h.x-4/zoom,h.y-4/zoom,8/zoom,8/zoom);ctx.strokeRect(h.x-4/zoom,h.y-4/zoom,8/zoom,8/zoom);}ctx.restore();}function resizeObject(g,p){const o=g.original,h=g.handle,s=shapes[selected];const ax=o.x+(1-h.a)*o.w,ay=o.y+(1-h.b)*o.h;const w=Math.max(20,Math.abs(p.x-ax)),hh=Math.max(20,Math.abs(p.y-ay));Object.assign(s,{x:h.a?ax:ax-w,y:h.b?ay:ay-hh,w,h:hh});}
+function alignMove(g,mx,my){g.guides=[];if(!g.origins.length)return{x:mx,y:my};const o=g.origins[0],s=shapes[o.i],ids=new Set(g.origins.map(o=>o.i));for(const axis of ['x','y']){const dim=axis==='x'?'w':'h',base=o[axis]+(axis==='x'?mx:my);let best=8/zoom,delta=0,guide;for(const [i,t] of shapes.entries()){if(ids.has(i))continue;for(const a of [0,.5,1])for(const b of [0,.5,1]){const target=t[axis]+b*t[dim],d=target-(base+a*s[dim]);if(Math.abs(d)<best){best=Math.abs(d);delta=d;guide=target;}}}if(guide!==undefined){g.guides.push({axis,guide});if(axis==='x')mx+=delta;else my+=delta;}}return{x:mx,y:my};}function drawGuides(){ctx.save();ctx.strokeStyle='#00a58c';ctx.lineWidth=1/zoom;ctx.setLineDash([5/zoom,4/zoom]);for(const g of gesture?.guides||[]){if(g.axis==='x')line(ctx,g.guide,0,g.guide,PAPER.h);else line(ctx,0,g.guide,PAPER.w,g.guide);}ctx.restore();}
+const more=document.createElement('dialog');more.innerHTML='<h2>დამატებითი ხელსაწყოები</h2><div class="choices"><button id="numberAll">ავტომატური ნუმერაცია</button><button id="calcAll">ფართობი / პერიმეტრი</button><button id="saveTemplate">შაბლონის შენახვა</button><button id="loadTemplate">შაბლონის ჩასმა</button><button id="fullScreen">სრული ეკრანი</button><button id="groupAll">დაჯგუფება / დაშლა</button><button id="closeMore">დახურვა</button></div>';document.body.append(more);$('moreTools').onclick=()=>more.showModal();$('closeMore').onclick=()=>more.close();$('numberAll').onclick=()=>{checkpoint();let n=0;for(const s of shapes)if(['window','door'].includes(s.type))s.number=++n;more.close();render();};$('calcAll').onclick=()=>{const items=pages.flat().filter(s=>['window','door'].includes(s.type));const a=items.reduce((v,s)=>v+s.widthMm*s.heightMm/1e6,0),p=items.reduce((v,s)=>v+2*(s.widthMm+s.heightMm)/1000,0);alert('ფართობი: '+a.toFixed(2)+' მ²\nგარე პერიმეტრი: '+p.toFixed(2)+' მ');};$('saveTemplate').onclick=()=>{try{localStorage.setItem('garanti-paper-test-template',JSON.stringify(chosen().map(i=>shapes[i])));notify('შაბლონი შენახულია');more.close();}catch{notify('შენახვა ვერ მოხერხდა');}};$('loadTemplate').onclick=()=>{try{clipboard=JSON.parse(localStorage.getItem('garanti-paper-test-template')||'[]');pasteSelection();more.close();}catch{notify('შაბლონი ვერ გაიხსნა');}};$('fullScreen').onclick=()=>{more.close();if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen?.();};$('groupAll').onclick=()=>{const ids=chosen();if(!ids.length)return;checkpoint();const id=shapes[ids[0]].groupId;const key=id&&ids.every(i=>shapes[i].groupId===id)?null:Date.now().toString();ids.forEach(i=>shapes[i].groupId=key);more.close();render();};
+$('manager').showModal();$('closeManager').hidden=true;
+const createProjectButton=$('createProject').querySelector('button');
+createProjectButton.disabled=true;
+$('managerError').textContent='ადგილობრივი საცავი იტვირთება…';
+const MIGRATION_KEY='garanti-local-migration-v1';
+function importLegacyProjects(){
+  let legacy;
+  try{if(localStorage.getItem(MIGRATION_KEY)==='done')return;legacy=indexedDB.open('GarantiPaperExperiment2026');}catch{return;}
+  legacy.onupgradeneeded=()=>legacy.transaction.abort();
+  legacy.onsuccess=()=>{
+    const old=legacy.result;
+    if(!old.objectStoreNames.contains('projects')){old.close();return;}
+    const tx=old.transaction('projects','readonly'),req=tx.objectStore('projects').getAll();
+    tx.oncomplete=async()=>{
+      old.close();if(!db)return;
+      try{
+        await new Promise((resolve,reject)=>{
+          const write=db.transaction('projects','readwrite'),store=write.objectStore('projects');
+          for(const record of req.result){const read=store.get(record.id);read.onsuccess=()=>{if(!read.result)store.add(record);};}
+          write.oncomplete=resolve;write.onabort=()=>reject(write.error);
+        });
+        try{localStorage.setItem(MIGRATION_KEY,'done');}catch{}
+        if($('manager').open)await listProjects();
+      }catch{}
+    };
+    tx.onabort=()=>old.close();
+  };
+}
+function openLocalProjects(){
+  let opening;
+  try{opening=indexedDB.open('GarantiStudioLocal2026',1);}
+  catch(e){$('managerError').textContent='ბრაუზერის საცავი მიუწვდომელია: '+e.name;return;}
+  opening.onupgradeneeded=()=>{const d=opening.result;if(!d.objectStoreNames.contains('projects'))d.createObjectStore('projects',{keyPath:'id'});};
+  opening.onsuccess=async()=>{
+    db=opening.result;
+    db.onversionchange=()=>{db.close();db=null;createProjectButton.disabled=true;$('managerError').textContent='საცავი შეიცვალა. განაახლე გვერდი.';};
+    db.onclose=()=>{db=null;createProjectButton.disabled=true;$('managerError').textContent='საცავი დაიხურა. განაახლე გვერდი.';};
+    try{await listProjects();createProjectButton.disabled=false;$('managerError').textContent='';importLegacyProjects();}
+    catch(e){$('managerError').textContent='პროექტები ვერ გაიხსნა: '+(e.name||'შეცდომა');}
+  };
+  opening.onerror=()=>{$('managerError').textContent='საცავი ვერ გაიხსნა: '+(opening.error?.name||'შეცდომა');};
+  opening.onblocked=()=>{$('managerError').textContent='ახალი საცავი დაბლოკილია. განაახლე გვერდი.';};
+}
+openLocalProjects();
+new ResizeObserver(render).observe(canvas);
+fit();
+</script>
+</html>
