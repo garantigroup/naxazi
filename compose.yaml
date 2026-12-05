@@ -1,0 +1,15 @@
+services:
+  studio:
+    build: .
+    restart: unless-stopped
+    environment:
+      GARANTI_USERNAME: ${GARANTI_USERNAME:-garanti}
+      GARANTI_PASSWORD: ${GARANTI_PASSWORD:?Set GARANTI_PASSWORD in .env}
+      PORT: 8000
+      GARANTI_DATA_DIR: /data
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - projects:/data
+volumes:
+  projects:

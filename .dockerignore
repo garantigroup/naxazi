@@ -1,0 +1,9 @@
+.git
+.github
+native
+ci
+.env
+.env.*
+data
+*.sqlite3*
+__pycache__

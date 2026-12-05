@@ -37,7 +37,7 @@ dialog{border:1px solid var(--line);border-radius:10px;padding:20px;width:min(36
 header{display:flex!important;align-items:center!important;justify-content:space-between!important;padding:8px 14px!important}.brand{display:flex;align-items:center;gap:12px;font-size:19px;margin:0!important}.brand #projectsButton{font-size:12px;max-width:190px;text-align:left}.brand-label{white-space:nowrap}.paper-mode{font-size:11px;letter-spacing:.04em;color:#607483;white-space:nowrap}.paper-fields{position:absolute;left:0;top:0;width:595px;height:842px;transform-origin:0 0;pointer-events:none;z-index:3;overflow:hidden}.paper-fields[hidden]{display:none}.paper-fields input{position:absolute;pointer-events:auto;border:0;border-radius:0;background:#fff;color:#233c57;font-size:11px;font-weight:500;padding:1px 3px;line-height:18px;height:19px;outline:none;box-shadow:none;touch-action:auto;min-width:0}.paper-fields input:focus{background:#eff7ff;outline:1px solid #527d9b;border-radius:2px}.paper-fields input::placeholder{color:#a6b1bb;font-size:9px}.paper-fields input:hover{background:#f4f8fc}.paper-fields input:focus-visible{outline:1px solid #527d9b}.paper-fields input:not(:focus){background:#fbfcfe}.paper-fields input:focus{z-index:1}@media(max-width:600px){.paper-mode{display:none}.brand{font-size:16px;gap:8px}.brand #projectsButton{max-width:160px}.toolbar{padding-block:5px}}
 </style>
 <header>
-  <div class="brand"><span class="brand-label"><b>FRAME</b> STUDIO</span><button id="projectsButton">პროექტები ▾</button></div>
+  <div class="brand"><span class="brand-label"><b>FRAME</b> STUDIO</span><button id="projectsButton">პროექტები ▾</button><button id="serverSave" type="button" hidden style="display:none;font-size:11px;max-width:155px;white-space:nowrap" title="სერვერზე შენახვის სტატუსი">შენახვა</button></div>
   <span class="paper-mode">GARANTI GROUP · A4 · საცდელი ვერსია</span>
 </header>
 <nav class="toolbar" id="toolbar" aria-label="ხელსაწყოები"></nav>
@@ -62,7 +62,7 @@ header{display:flex!important;align-items:center!important;justify-content:space
 <dialog id="manager" aria-labelledby="managerTitle">
 <h2 id="managerTitle">პროექტები</h2>
 <form id="createProject"><label>ახალი პროექტის სახელი<input id="projectName" maxlength="100" required></label><button class="primary">პროექტის შექმნა</button></form>
-<div id="projectList"></div><p id="managerError" role="alert"></p><footer><button id="closeManager">დახურვა</button></footer>
+<div id="projectList"></div><p id="managerError" role="alert"></p><footer><button type="button" id="projectExport">ექსპორტი</button><button type="button" id="projectImport">იმპორტი</button><input type="file" id="projectBackupFile" accept=".json,application/json" hidden style="display:none"><button id="closeManager">დახურვა</button></footer>
 </dialog>
 <dialog id="quickOpening" aria-labelledby="quickTitle"><h2 id="quickTitle">სექციის გაღება</h2><div class="choices" id="quickChoices"></div><footer><button data-close>დახურვა</button></footer></dialog>
 <dialog id="properties">
@@ -74,6 +74,7 @@ header{display:flex!important;align-items:center!important;justify-content:space
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
+const SERVER=globalThis.NaxaziServer||null;
 const canvas = $('board'), ctx = canvas.getContext('2d');
 const imageCache = new Map();
 const contacts = ['customer','address','phone','personal','orderNo','leadNo'];
@@ -765,10 +766,10 @@ async function deleteProject(record){
   if(!await confirmDelete('პროექტის წაშლა','წავშალოთ პროექტი „'+record.name+'“ ყველა ფურცელთან ერთად? მოქმედება შეუქცევადია.'))return;
   const active=current?.id===record.id;
   if(active&&!await persist())return;
-  await transaction('readwrite',store=>store.delete(record.id));
+  if(SERVER)await SERVER.remove(record.id,active?undefined:record.revision);else await transaction('readwrite',store=>store.delete(record.id));
   if(active){closeInlineDimension();current=null;pages=[[]];pageIndex=0;shapes=pages[0];past=[];future=[];clipboard=[];selectGroup([]);lastTap=null;contacts.forEach(id=>$(id).value='');$('projectsButton').textContent='პროექტები ▾';$('closeManager').hidden=true;setTool('select');pageLabel();fit();}
   await listProjects();notify('პროექტი წაიშალა');
- }catch(e){$('managerError').textContent='პროექტის წაშლა ვერ მოხერხდა.';}finally{deleteBusy=false;}
+ }catch(e){$('managerError').textContent=SERVER?e.message:'პროექტის წაშლა ვერ მოხერხდა.';}finally{deleteBusy=false;}
 }
 async function deletePage(i){
  if(!current||gesture||deleteBusy||i<0||i>=pages.length)return;
@@ -797,9 +798,9 @@ async function persist(){
   if(!current)return true;
   try{
     pages[pageIndex]=shapes;const record={...current,shapes:pages[0],pages,pageIndex,fields:contacts.map(id=>$(id).value)};
-    await transaction('readwrite',store=>store.put(record));return true;
-  }catch{
-    const message='პროექტი ვერ შეინახა. შეამოწმე ბრაუზერის თავისუფალი სივრცე.';
+    if(SERVER)await SERVER.save(record);else await transaction('readwrite',store=>store.put(record));return true;
+  }catch(e){
+    const message=SERVER?e.message:'პროექტი ვერ შეინახა. შეამოწმე ბრაუზერის თავისუფალი სივრცე.';
     $('managerError').textContent=message;notify(message);return false;
   }
 }
@@ -812,11 +813,11 @@ function activate(record){
   $('manager').close();
 }
 async function listProjects(){
-  const records=await transaction('readonly',store=>store.getAll());
+  const records=SERVER?await SERVER.list():await transaction('readonly',store=>store.getAll());
   $('projectList').replaceChildren();
   for(const record of records.sort((a,b)=>a.name.localeCompare(b.name,'ka'))){
     const row=document.createElement('div');row.className='project-row';
-    const b=document.createElement('button');b.className='project-open';b.textContent=record.name;b.onclick=()=>{if(!deleteBusy)activate(record);};
+    const b=document.createElement('button');b.className='project-open';b.textContent=record.name;b.onclick=async()=>{if(deleteBusy||b.disabled)return;b.disabled=true;try{activate(SERVER?await SERVER.open(record.id):record);}catch(e){$('managerError').textContent=e.message||'პროექტი ვერ გაიხსნა.';}finally{b.disabled=false;}};
     const del=document.createElement('button');del.type='button';del.className='delete-action';del.title='პროექტის წაშლა';del.setAttribute('aria-label','პროექტის წაშლა: '+record.name);del.innerHTML=trashSvg;del.onclick=()=>deleteProject(record);row.append(b,del);$('projectList').append(row);
   }
 }
@@ -829,8 +830,8 @@ async function manager(){
 $('createProject').onsubmit=async e=>{
   e.preventDefault();if(deleteBusy)return;const name=projectPrefix()+$('projectName').value.trim();
   const record={id:globalThis.crypto?.randomUUID?.()||Date.now()+'-'+Math.random().toString(36).slice(2),name,fields:[],shapes:[],pages:[[]],pageIndex:0};
-  try{await transaction('readwrite',store=>store.add(record));$('projectName').value='';activate(record)}
-  catch{$('managerError').textContent='პროექტის შექმნა ვერ მოხერხდა.'}
+  try{createProjectButton.disabled=true;if(SERVER)await SERVER.create(record);else await transaction('readwrite',store=>store.add(record));$('projectName').value='';activate(record)}
+  catch(e){$('managerError').textContent=SERVER?e.message:'პროექტის შექმნა ვერ მოხერხდა.';}finally{createProjectButton.disabled=false;}
 };
 $('manager').oncancel=e=>{if(!current)e.preventDefault()};
 $('closeManager').onclick=()=>$('manager').close();
@@ -932,7 +933,47 @@ function openLocalProjects(){
   opening.onerror=()=>{$('managerError').textContent='საცავი ვერ გაიხსნა: '+(opening.error?.name||'შეცდომა');};
   opening.onblocked=()=>{$('managerError').textContent='ახალი საცავი დაბლოკილია. განაახლე გვერდი.';};
 }
-openLocalProjects();
+if(SERVER){
+  const saveButton=$('serverSave');saveButton.hidden=false;saveButton.style.display='';
+  $('managerError').textContent='სერვერთან დაკავშირება…';
+  async function loadServerProjects(){try{await listProjects();createProjectButton.disabled=false;$('managerError').textContent='';}catch(e){$('managerError').textContent=e.message;createProjectButton.disabled=true;}}
+  window.addEventListener('naxazi:storage',e=>{
+    const d=e.detail;saveButton.textContent=({saving:'იტვირთება…',saved:'✓ შენახულია',error:'! არ შენახულა',conflict:'! კონფლიქტი'})[d.state];
+    saveButton.style.color=d.state==='error'||d.state==='conflict'?'#a23524':'#075858';
+    saveButton.title=d.message||'დააჭირე შესანახად';
+  });
+  saveButton.onclick=async()=>{
+    if(!current){await loadServerProjects();return;}
+    if(!SERVER.hasConflict(current.id)){await persist();return;}
+    if(!confirm('სერვერზე პროექტი სხვაგან შეიცვალა. შეინახო მიმდინარე ნახაზი ცალკე ასლად?'))return;
+    const previous=current.id;pages[pageIndex]=shapes;
+    const copy={id:crypto.randomUUID(),name:(current.name.slice(0,125)+' — ასლი'),pages:structuredClone(pages),pageIndex,fields:contacts.map(id=>$(id).value)};
+    try{await SERVER.create(copy);SERVER.abandon(previous);activate(copy);saveButton.textContent='✓ შენახულია';notify('ასლი შენახულია სერვერზე');}catch(e){notify(e.message);}
+  };
+  loadServerProjects();
+}else openLocalProjects();
+$('projectExport').onclick=async()=>{
+  try{
+    const list=SERVER?await SERVER.list():await transaction('readonly',store=>store.getAll());
+    const records=SERVER?await Promise.all(list.map(r=>SERVER.readBackup(r.id))):list;
+    download(new Blob([JSON.stringify({format:'garanti-projects-v1',projects:records})],{type:'application/json'}),'garanti-projects-'+new Date().toISOString().slice(0,10)+'.json');
+  }catch(e){$('managerError').textContent='ექსპორტი ვერ მოხერხდა: '+e.message;}
+};
+$('projectImport').onclick=()=>$('projectBackupFile').click();
+$('projectBackupFile').onchange=async e=>{
+  const file=e.target.files?.[0];e.target.value='';if(!file)return;
+  try{
+    const data=JSON.parse(await file.text());
+    if(data.format!=='garanti-projects-v1'||!Array.isArray(data.projects))throw Error('არასწორი სარეზერვო ფაილი');
+    let count=0,skipped=0;
+    for(const r of data.projects){
+      if(!r||typeof r.id!=='string'||typeof r.name!=='string'||!Array.isArray(r.pages||r.shapes))throw Error('პროექტის ფორმატი არასწორია');
+      try{if(SERVER)await SERVER.create(r);else await transaction('readwrite',store=>store.add(r));count++;}
+      catch(err){if(err.status===409||err.name==='ConstraintError')skipped++;else throw err;}
+    }
+    await listProjects();$('managerError').textContent='იმპორტი: '+count+' · უკვე არსებობდა: '+skipped;
+  }catch(err){$('managerError').textContent='იმპორტი ვერ დასრულდა: '+err.message;}
+};
 new ResizeObserver(render).observe(canvas);
 fit();
 </script>
