@@ -1,0 +1,65 @@
+name: GARANTI Windows EXE
+on:
+  push:
+    paths:
+      - 'windows/**'
+      - '.github/workflows/windows-exe.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: garanti-windows-exe
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Generate icon
+        shell: powershell
+        run: |
+          Add-Type -AssemblyName System.Drawing
+          $bitmap = New-Object System.Drawing.Bitmap 64,64
+          $g = [System.Drawing.Graphics]::FromImage($bitmap)
+          $g.Clear([System.Drawing.Color]::FromArgb(7,88,88))
+          $pen = New-Object System.Drawing.Pen ([System.Drawing.Color]::White),4
+          $g.DrawRectangle($pen,12,12,40,40)
+          $g.DrawLine($pen,32,12,32,52)
+          $g.DrawLine($pen,12,32,52,32)
+          $ico = [System.Drawing.Icon]::FromHandle($bitmap.GetHicon())
+          $stream = [IO.File]::Create("$pwd/windows/garanti.ico")
+          $ico.Save($stream)
+          $stream.Dispose()
+          $ico.Dispose()
+          $g.Dispose()
+          $bitmap.Dispose()
+      - name: Publish portable Windows x64 EXE
+        run: dotnet publish windows/GarantiStudio.csproj -c Release -o dist
+      - name: Verify single executable
+        shell: pwsh
+        run: |
+          $exe = Get-Item 'dist/GARANTI Studio.exe'
+          if ($exe.Length -lt 1MB) { throw 'EXE missing or invalid' }
+          $other = Get-ChildItem dist -File | Where-Object { $_.Name -ne $exe.Name }
+          if ($other) { throw "Unexpected sidecar files: $($other.Name)" }
+          Get-FileHash $exe.FullName -Algorithm SHA256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GARANTI-Studio-Windows
+          path: dist/GARANTI Studio.exe
+      - name: Publish EXE release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "windows-exe"
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create $tag 'dist/GARANTI Studio.exe' --title 'GARANTI Studio Windows' --notes 'Portable x64 EXE. Requires Microsoft Edge WebView2 Runtime and internet access.'
+          } else {
+            gh release upload $tag 'dist/GARANTI Studio.exe' --clobber
+          }
+          if ($LASTEXITCODE -ne 0) { throw 'Release upload failed' }
