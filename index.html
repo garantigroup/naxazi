@@ -47,7 +47,7 @@ header{display:flex!important;align-items:center!important;justify-content:space
 </header>
 <nav class="toolbar" id="toolbar" aria-label="ხელსაწყოები"></nav>
 <main>
-  <canvas id="board" aria-label="ფანჯრებისა და კარების სამუშაო ნახაზი"></canvas>
+  <canvas id="board" aria-label="ფანჯრების, კარებისა და დამცავი ჟალუზების სამუშაო ნახაზი"></canvas>
   <div id="paperFields" class="paper-fields" hidden aria-label="აზომვის ფურცლის მონაცემები">
 <input id="customer" aria-label="სახელი გვარი" autocomplete="name" maxlength="120" style="left:232px;top:30px;width:164px">
 <input id="personal" aria-label="პირადი ნომერი" inputmode="numeric" maxlength="30" autocomplete="off" style="left:232px;top:54px;width:164px">
@@ -109,6 +109,7 @@ const icon = {arrow:'<path d="M3 12h18m-6-6 6 6-6 6"/>',doubleArrow:'<path d="M3
  pan:'<path d="M6 12V8a1.5 1.5 0 0 1 3 0v3-6a1.5 1.5 0 0 1 3 0v5-7a1.5 1.5 0 0 1 3 0v7-4a1.5 1.5 0 0 1 3 0v8l2-2c2-1 3 1 2 2l-4 6c-1 2-3 2-5 2-4 0-7-4-7-10z"/>',
  window:'<rect x="3" y="4" width="18" height="16"/><rect x="6" y="7" width="12" height="10"/>',
  door:'<path d="M5 21V4h14v17m-14 0 11 2V2L5 4m8 8h.1"/>',
+ rollerShutter:'<rect x="3" y="3" width="18" height="4"/><path d="M4 7v14h16V7M7 7v14m10-14v14M7 10h10M7 14h10M7 18h10"/>',
  divider:'<rect x="3" y="4" width="18" height="16"/><path d="M12 4v16"/>',
  horizontalDivider:'<rect x="3" y="4" width="18" height="16"/><path d="M3 12h18"/>',
  pencil:'<path d="m4 16 12-12 4 4L8 20l-5 1zM14 6l4 4"/>',
@@ -130,7 +131,8 @@ function button(id,label,action,selectable=false){
   if(selectable)b.setAttribute('aria-pressed',String(id===tool));
   b.onclick=action; $('toolbar').append(b);
 }
-const labels={select:'მონიშვნა · ჯგუფის გადაადგილება',window:'ფანჯრის დახაზვა',door:'კარის დახაზვა',divider:'ვერტიკალური გამყოფი',horizontalDivider:'ჰორიზონტალური ტიხარი',pencil:'ფანქარი · ხაზის გავლება',arrow:'ცალმხრივი ისარი',doubleArrow:'ორმხრივი ისარი',rectangle:'მართკუთხედი',ellipse:'ელიფსი',poly:'მრავალწერტილიანი ხაზი',text:'ტექსტის დამატება'};
+const dimensionedTypes=['window','door','rollerShutter'];
+const labels={select:'მონიშვნა · ჯგუფის გადაადგილება',window:'ფანჯრის დახაზვა',door:'კარის დახაზვა',rollerShutter:'ელექტრო დამცავი ჟალუზი',divider:'ვერტიკალური გამყოფი',horizontalDivider:'ჰორიზონტალური ტიხარი',pencil:'ფანქარი · ხაზის გავლება',arrow:'ცალმხრივი ისარი',doubleArrow:'ორმხრივი ისარი',rectangle:'მართკუთხედი',ellipse:'ელიფსი',poly:'მრავალწერტილიანი ხაზი',text:'ტექსტის დამატება'};
 for(const [id,label] of Object.entries(labels))button(id,label,()=>id==='window'?$('sectionDialog').showModal():setTool(id),true);
 button('photo','ფოტოს დამატება',()=>{$('cameraStatus').textContent='';$('photoDialog').showModal()});
 $('toolbar').append(Object.assign(document.createElement('span'),{className:'divider'}));
@@ -212,7 +214,7 @@ function setTool(next){
   if(next==='select')notify('მონიშვნა · ხედის გადაადგილება: მარჯვენა ღილაკით ან ორი თითით');
   if(next==='pencil')notify('ხაზის გასავლებად გადაატარე თითი ერთი კვანძიდან მეორემდე');
   if(next==='text')notify('ტექსტის დასამატებლად შეეხე ადგილს ნახაზზე');
-  if(next==='window'||next==='door')notify('დასამატებლად შეეხე ადგილს ნახაზზე');
+  if(dimensionedTypes.includes(next))notify('დასამატებლად შეეხე ადგილს ნახაზზე');
   render();
 }
 function checkpoint(){
@@ -253,7 +255,7 @@ function dimensionAnchor(s,key){
 function dimensionValue(s,key){return s[key]??(key==='widthMm'?Math.round(s.w*2*unit):key==='heightMm'?Math.round(s.h*2*unit):'');}
 function dimensionHit(p,frames){
   for(let i=shapes.length-1;i>=0;i--){const s=shapes[i];
-    const keys=frames&&['window','door'].includes(s.type)?['widthMm','heightMm']:s.type==='line'&&s.sizeMm?['sizeMm']:[];
+    const keys=frames&&dimensionedTypes.includes(s.type)?['widthMm','heightMm']:s.type==='line'&&s.sizeMm?['sizeMm']:[];
     for(const key of keys){const a=dimensionAnchor(s,key),value=String(dimensionValue(s,key))+' მმ',len=Math.max(25,value.length*(key==='sizeMm'?7:4.5)),thick=Math.max(9,11/zoom),along=Math.max(len/2,14/zoom);
       if(key==='sizeMm'&&s.type==='line'){
         const dx=p.x-a.x,dy=p.y-a.y,cos=Math.cos(a.angle),sin=Math.sin(a.angle);
@@ -280,7 +282,7 @@ function commitInlineDimension(){
   if(key==='sizeMm'&&!raw)value=null;
   else if(m&&Number(m[1])>0&&Number(m[1])<=1000000&&(!m[2]||(key==='sizeMm'&&Number(m[2])>=Number(m[1])&&Number(m[2])<=1000000)))value=m[2]?Number(m[1])+'-'+Number(m[2]):Number(m[1]);
   else{input.setCustomValidity('მიუთითე სწორი ზომა');input.reportValidity();return false;}
-  if(shapes.includes(s)&&String(s[key]??'')!==String(value??'')){checkpoint();if(value===null)delete s[key];else s[key]=value;}
+  if(shapes.includes(s)&&String(s[key]??'')!==String(value??'')){checkpoint();if(value===null)delete s[key];else if(s.type==='rollerShutter')setShutterDimensions(s,key==='widthMm'?value:s.widthMm,key==='heightMm'?value:s.heightMm);else s[key]=value;}
   closeInlineDimension();render();persist();return true;
 }
 $('inlineDimension').onsubmit=e=>{e.preventDefault();commitInlineDimension();};
@@ -356,9 +358,46 @@ function pencilNode(p){
   }
   return best;
 }
+// A shutter is one object: the rails, housing and curtain share its overall dimensions.
+function setShutterDimensions(s,widthMm,heightMm){
+  const oldScale=Math.min(s.w/Math.max(1,s.widthMm),s.h/Math.max(1,s.heightMm));
+  const maxW=DRAW_AREA.w-48,maxH=DRAW_AREA.h-54;
+  const scale=Math.min(oldScale||.07,maxW/widthMm,maxH/heightMm);
+  Object.assign(s,{widthMm,heightMm,w:widthMm*scale,h:heightMm*scale});
+  s.x=Math.max(DRAW_AREA.x+24,Math.min(s.x,DRAW_AREA.x+DRAW_AREA.w-s.w-24));
+  s.y=Math.max(DRAW_AREA.y+14,Math.min(s.y,DRAW_AREA.y+DRAW_AREA.h-s.h-30));
+}
+function paintShutter(c,s){
+  const {x,y,w,h}=s;
+  if(w<=0||h<=0)return;
+  const rail=Math.min(w*.045,h*.06,18),head=h*.13,bottom=Math.min(h*.04,rail);
+  const left=x+rail,right=x+w-rail,top=y+head,end=y+h-bottom;
+  c.save();
+  c.strokeStyle='#344756';c.lineWidth=Math.min(2,w*.04,h*.04);c.fillStyle='#647380';
+  c.fillRect(x,y,w,h);c.strokeRect(x,y,w,h);
+  c.fillStyle='#c4ced4';c.fillRect(left,top,right-left,end-top);
+  // 100 mm is a schematic slat pitch, not a manufacturer-specific profile specification.
+  const curtainHeight=Math.max(1,Number(s.heightMm)||3000)*(end-top)/h;
+  const count=Math.max(1,Math.min(150,Math.floor((end-top)/3),Math.round(curtainHeight/100)));
+  c.save();c.beginPath();c.rect(left,top,right-left,end-top);c.clip();
+  for(let i=1;i<count;i++){
+    const yy=top+(end-top)*i/count;
+    c.lineWidth=Math.min(1.2,rail*.3);c.strokeStyle='#e9eff2';line(c,left,yy+1.2,right,yy+1.2);
+    c.strokeStyle='#536673';line(c,left,yy,right,yy);
+  }
+  c.restore();
+  c.lineWidth=Math.min(2,rail*.4);c.strokeStyle='#344756';c.strokeRect(left,top,right-left,end-top);
+  c.fillStyle='#82939e';c.fillRect(x,y,w,head);c.strokeRect(x,y,w,head);
+  // Indicate the motor end within the top housing, without protruding beyond the measured outline.
+  const motorW=Math.min(w*.11,head*1.35),motorX=s.motorSide==='left'?x+rail/2:x+w-motorW-rail/2;
+  c.fillStyle='#627681';c.fillRect(motorX,y+head*.24,motorW,head*.52);
+  c.strokeRect(motorX,y+head*.24,motorW,head*.52);
+  c.fillStyle='#526774';c.fillRect(left,end,right-left,bottom);c.strokeRect(left,end,right-left,bottom);
+  c.restore();
+}
 function paint(c,s,active=false){
   if(['line','rectangle','ellipse'].includes(s.type)){paintGeometry(c,s,active);return;}
-  if(s.type==='window'||s.type==='door'){c.save();c.translate(s.x,s.y);c.scale(.5,.5);paintBase(c,{...s,x:0,y:0,w:s.w*2,h:s.h*2},active);c.restore();if(s.number){c.save();c.font='bold 12px system-ui';c.fillStyle='#075858';c.fillText('№'+s.number,s.x,s.y-8);c.restore();}return;}
+  if(dimensionedTypes.includes(s.type)){c.save();c.translate(s.x,s.y);c.scale(.5,.5);paintBase(c,{...s,x:0,y:0,w:s.w*2,h:s.h*2},active);c.restore();if(s.number){c.save();c.font='bold 12px system-ui';c.fillStyle='#075858';c.fillText('№'+s.number,s.x,s.y-8);c.restore();}return;}
   paintBase(c,s,active);
 }
 function paintBase(c,s,active=false){
@@ -374,6 +413,8 @@ function paintBase(c,s,active=false){
   }else if(s.type==='photo'){
     const img=cachedImage(s.source);
     if(img.complete&&img.naturalWidth)c.drawImage(img,x,y,w,h);
+  }else if(s.type==='rollerShutter'){
+    paintShutter(c,s);measure(c,s);
   }else{
     c.fillStyle='#647380';c.strokeStyle='#273541';c.lineWidth=2;
     c.fillRect(x,y,w,h);c.strokeRect(x,y,w,h);
@@ -569,7 +610,10 @@ function quickTap(s,p){
 }
 function tap(p,index){
   lastTap=null;
-  if(tool==='text'){noteEditor(-1,p)}else if(tool==='window'||tool==='door'){
+  if(tool==='text'){noteEditor(-1,p)}else if(tool==='rollerShutter'){
+    const widthMm=4000,heightMm=3000,w=280,h=210;
+    checkpoint();selected=shapes.push({type:tool,...placement(p.x-w/2,p.y-h/2,w,h).pos,w,h,widthMm,heightMm,motorSide:'right'})-1;
+  }else if(tool==='window'||tool==='door'){
     const door=tool==='door', w=door?110:100*sectionCount,h=door?260:180;
     checkpoint();selected=shapes.push({type:tool,...placement(p.x-w/2,p.y-h/2,w,h).pos,w,h,widthMm:door?900:800*sectionCount,heightMm:door?2100:1450,dividers:door?[]:Array.from({length:sectionCount-1},(_,i)=>(i+1)/sectionCount),swing:true})-1;
   }else if(index>=0&&['divider','horizontalDivider'].includes(tool)&&['window','door'].includes(shapes[index].type)){
@@ -692,7 +736,7 @@ function end(e){
 canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=end;
 window.addEventListener('blur',()=>{cancelGesture();touchPoints.clear();pinch=null;touchNavigation=false;lastTap=null;render();});
 function edit(){
-  const s=shapes[selected];if(!s)return;if(['line','rectangle','ellipse','photo'].includes(s.type)){openObject();return;}
+  const s=shapes[selected];if(!s)return;if(['line','rectangle','ellipse','photo','rollerShutter'].includes(s.type)){openObject();return;}
   if(s.type==='text'){noteEditor(selected,null);return}
   const panes=framePanes(s),rows=[...new Set(panes.map(cell=>cell.top))];
   $('openings').replaceChildren(...panes.map((cell,i)=>{
@@ -774,7 +818,7 @@ async function exportPdf(){
  await Promise.all(items.filter(s=>s.type==='photo').map(s=>cachedImage(s.source).decode()));
  const sheet=document.createElement('canvas');sheet.width=1190;sheet.height=1684;const c=sheet.getContext('2d');c.scale(2,2);
  drawLetterhead(c,exportFields,i+1,exportPages.length);const a=DRAW_AREA;
- if(items.length){const x=Math.min(...items.map(s=>s.x-(['window','door'].includes(s.type)?46:4))),y=Math.min(...items.map(s=>s.y-(['window','door'].includes(s.type)?48:18))),r=Math.max(...items.map(s=>s.x+s.w+6)),b=Math.max(...items.map(s=>s.y+s.h+(['window','door'].includes(s.type)?32:6)));
+ if(items.length){const x=Math.min(...items.map(s=>s.x-(dimensionedTypes.includes(s.type)?46:4))),y=Math.min(...items.map(s=>s.y-(dimensionedTypes.includes(s.type)?48:18))),r=Math.max(...items.map(s=>s.x+s.w+6)),b=Math.max(...items.map(s=>s.y+s.h+(dimensionedTypes.includes(s.type)?32:6)));
  c.save();if(x<a.x||y<a.y||r>a.x+a.w||b>a.y+a.h){const w=Math.max(1,r-x),h=Math.max(1,b-y),k=Math.min(1,(a.w-16)/w,(a.h-16)/h);c.translate(a.x+(a.w-w*k)/2,a.y+(a.h-h*k)/2);c.scale(k,k);c.translate(-x,-y);}
  items.forEach(s=>paint(c,s,false));c.restore();}
  const blob=await new Promise(ok=>sheet.toBlob(ok,'image/jpeg',.95));images.push(new Uint8Array(await blob.arrayBuffer()));}
@@ -891,12 +935,12 @@ $('pageOverview').onclick=()=>{if(!current||gesture||deleteBusy)return;if(inline
 $('deleteCurrentPage').onclick=()=>deletePage(pageIndex);
 $('prevPage').onclick=()=>switchPage(pageIndex-1);$('nextPage').onclick=()=>switchPage(pageIndex+1);addPageButton.onclick=()=>{if(!current||gesture)return;if(inlineTarget&&!commitInlineDimension())return;pages[pageIndex]=shapes;pages.push([]);switchPage(pages.length-1);};pageLabel();
 const dlg=document.createElement('dialog');dlg.innerHTML=`<h2 id="objTitle">ობიექტის პარამეტრები</h2><form id="objForm"><label>ფერი<input id="objColor" type="color"></label><label>სისქე<input id="objWeight" type="number" min="1" max="12"></label><label>სტილი<select id="objDash"><option value="solid">უწყვეტი</option><option value="dash">წყვეტილი</option><option value="dot">წერტილოვანი</option></select></label><label>ისარი<select id="objArrow"><option value="">არა</option><option value="start">დასაწყისი</option><option value="end">ბოლო</option><option value="both">ორივე</option></select></label><footer><button type="button" id="objClose">დახურვა</button><button class="primary">გამოყენება</button></footer></form><div class="choices" style="margin-top:12px"><div id="objInlineEdit" style="display:grid;gap:6px"></div><button id="objRotate">90° შემობრუნება</button><button id="objFlip">სარკისებური შებრუნება</button><button id="objCopy">დუბლირება</button><button id="objLock">დაბლოკვა / განბლოკვა</button><button id="objFront">წინა პლანზე</button><button id="objDelete">წაშლა</button></div><footer id="objObjectFooter"><button type="button" id="objObjectClose">დახურვა</button></footer>`;document.body.append(dlg);
-function openObject(){const s=shapes[selected];if(!s)return;const isLine=s.type==='line';$('objTitle').textContent=isLine?'ხაზის პარამეტრები':'ობიექტის პარამეტრები';$('objForm').style.display=isLine?'':'none';$('objObjectFooter').style.display=isLine?'none':'';populateObjectEditor(s);$('objColor').value=s.color||'#203041';$('objWeight').value=s.weight||2;$('objDash').value=s.dash||'solid';$('objArrow').value=s.arrow||'';dlg.showModal();}
+function openObject(){const s=shapes[selected];if(!s)return;const isLine=s.type==='line';$('objTitle').textContent=isLine?'ხაზის პარამეტრები':s.type==='rollerShutter'?'ელექტრო დამცავი ჟალუზი':'ობიექტის პარამეტრები';$('objRotate').hidden=s.type==='rollerShutter';$('objForm').style.display=isLine?'':'none';$('objObjectFooter').style.display=isLine?'none':'';populateObjectEditor(s);$('objColor').value=s.color||'#203041';$('objWeight').value=s.weight||2;$('objDash').value=s.dash||'solid';$('objArrow').value=s.arrow||'';dlg.showModal();}
 $('objClose').onclick=$('objObjectClose').onclick=()=>dlg.close();$('objForm').onsubmit=e=>{e.preventDefault();const s=shapes[selected];if(!s||s.type!=='line')return;checkpoint();Object.assign(s,{color:$('objColor').value,weight:Number($('objWeight').value),dash:$('objDash').value,arrow:$('objArrow').value});dlg.close();render();};
 function action(fn){const s=shapes[selected];if(!s)return;checkpoint();fn(s);dlg.close();render();persist();}
 function populateObjectEditor(s){
   const host=$('objInlineEdit');host.replaceChildren();
-  host.hidden=!['window','door','text'].includes(s.type);host.style.display=host.hidden?'none':'grid';
+  host.hidden=!(dimensionedTypes.includes(s.type)||s.type==='text');host.style.display=host.hidden?'none':'grid';
   if(['window','door'].includes(s.type)){
     const panes=framePanes(s),rows=[...new Set(panes.map(c=>c.top))];
     panes.forEach((cell,i)=>{
@@ -909,15 +953,38 @@ function populateObjectEditor(s){
       input.onchange=()=>{if(s.locked||!shapes.includes(s))return;const cells=framePanes(s);if(!cells[i]||cells[i].opening===input.value)return;checkpoint();storePanes(s,cells.map((c,j)=>j===i?{...c,opening:input.value}:c));render();persist();};
       label.append(input);host.append(label);
     });
+  }else if(s.type==='rollerShutter'){
+    const inputs={};
+    for(const [key,name] of [['widthMm','სიგანე (მმ)'],['heightMm','სიმაღლე (მმ)']]){
+      const label=document.createElement('label'),input=document.createElement('input');
+      label.textContent=name;input.type='number';input.min='1';input.max='1000000';input.step='any';input.required=true;input.value=dimensionValue(s,key);input.disabled=!!s.locked;
+      label.append(input);host.append(label);inputs[key]=input;
+    }
+    const label=document.createElement('label'),motor=document.createElement('select'),apply=document.createElement('button');
+    label.textContent='ძრავის მხარე';motor.add(new Option('მარცხენა','left'));motor.add(new Option('მარჯვენა','right'));motor.value=s.motorSide==='left'?'left':'right';motor.disabled=!!s.locked;
+    label.append(motor);apply.type='button';apply.className='primary';apply.textContent='გამოყენება';apply.disabled=!!s.locked;
+    apply.onclick=()=>{
+      if(s.locked||!shapes.includes(s)||!inputs.widthMm.reportValidity()||!inputs.heightMm.reportValidity())return;
+      const w=inputs.widthMm.valueAsNumber,h=inputs.heightMm.valueAsNumber;
+      if(w!==s.widthMm||h!==s.heightMm||motor.value!==s.motorSide){
+        checkpoint();if(w!==s.widthMm||h!==s.heightMm)setShutterDimensions(s,w,h);s.motorSide=motor.value;render();persist();
+      }
+      dlg.close();
+    };
+    host.append(label,apply);
   }else if(s.type==='text'){
     const label=document.createElement('label'),input=document.createElement('textarea'),apply=document.createElement('button');label.textContent='ტექსტი';input.rows=3;input.maxLength=500;input.value=s.text||'';input.disabled=!!s.locked;label.append(input);apply.type='button';apply.className='primary';apply.textContent='ტექსტის შენახვა';apply.disabled=!!s.locked;apply.onclick=()=>{const text=input.value.trim();if(!text||s.locked||!shapes.includes(s)||text===s.text)return;checkpoint();Object.assign(s,{text,...(({w,h})=>({w,h}))(noteLines(text))});render();persist();};host.append(label,apply);
   }
 }
-$('objCopy').onclick=()=>{dlg.close();duplicateSelection();};$('objDelete').onclick=()=>{dlg.close();remove();};$('objLock').onclick=()=>action(s=>s.locked=!s.locked);$('objFront').onclick=()=>action(s=>{shapes.splice(selected,1);shapes.push(s);selectGroup([shapes.length-1]);});$('objRotate').onclick=()=>action(s=>{if(s.type==='line'){[s.w,s.h]=[s.h,s.w];s.rises=!s.rises;}else if(['window','door'].includes(s.type)){const p=framePanes(s).map(c=>({...c,left:1-c.bottom,right:1-c.top,top:c.left,bottom:c.right,opening:'fixed'}));storePanes(s,p);[s.w,s.h]=[s.h,s.w];[s.widthMm,s.heightMm]=[s.heightMm,s.widthMm];}else [s.w,s.h]=[s.h,s.w];});$('objFlip').onclick=()=>action(s=>{if(s.type==='line'){s.rises=!s.rises;if(s.arrow==='start')s.arrow='end';else if(s.arrow==='end')s.arrow='start';}else if(['window','door'].includes(s.type))storePanes(s,framePanes(s).map(c=>({...c,left:1-c.right,right:1-c.left,opening:({left:'right',right:'left',leftTilt:'rightTilt',rightTilt:'leftTilt'})[c.opening]||c.opening})));});
+$('objCopy').onclick=()=>{dlg.close();duplicateSelection();};$('objDelete').onclick=()=>{dlg.close();remove();};$('objLock').onclick=()=>action(s=>s.locked=!s.locked);$('objFront').onclick=()=>action(s=>{shapes.splice(selected,1);shapes.push(s);selectGroup([shapes.length-1]);});$('objRotate').onclick=()=>{if(shapes[selected]?.type==='rollerShutter')return;action(s=>{if(s.type==='line'){[s.w,s.h]=[s.h,s.w];s.rises=!s.rises;}else if(['window','door'].includes(s.type)){const p=framePanes(s).map(c=>({...c,left:1-c.bottom,right:1-c.top,top:c.left,bottom:c.right,opening:'fixed'}));storePanes(s,p);[s.w,s.h]=[s.h,s.w];[s.widthMm,s.heightMm]=[s.heightMm,s.widthMm];}else [s.w,s.h]=[s.h,s.w];});};$('objFlip').onclick=()=>action(s=>{if(s.type==='line'){s.rises=!s.rises;if(s.arrow==='start')s.arrow='end';else if(s.arrow==='end')s.arrow='start';}else if(s.type==='rollerShutter'){s.motorSide=s.motorSide==='left'?'right':'left';}else if(['window','door'].includes(s.type))storePanes(s,framePanes(s).map(c=>({...c,left:1-c.right,right:1-c.left,opening:({left:'right',right:'left',leftTilt:'rightTilt',rightTilt:'leftTilt'})[c.opening]||c.opening})));});
 function paintGeometry(c,s,active){c.save();c.strokeStyle=c.fillStyle=active?'#008580':s.color||'#203041';c.lineWidth=s.weight||2;c.setLineDash(s.dash==='dash'?[8,5]:s.dash==='dot'?[2,5]:[]);if(s.type==='rectangle')c.strokeRect(s.x,s.y,s.w,s.h);else if(s.type==='ellipse'){c.beginPath();c.ellipse(s.x+s.w/2,s.y+s.h/2,Math.max(.1,s.w/2),Math.max(.1,s.h/2),0,0,Math.PI*2);c.stroke();}else{const [a,b]=ends(s);line(c,a.x,a.y,b.x,b.y);c.setLineDash([]);const angle=Math.atan2(b.y-a.y,b.x-a.x);function head(p,t){c.beginPath();c.moveTo(p.x,p.y);c.lineTo(p.x-9*Math.cos(t-.45),p.y-9*Math.sin(t-.45));c.lineTo(p.x-9*Math.cos(t+.45),p.y-9*Math.sin(t+.45));c.closePath();c.fill();}if(['both','start'].includes(s.arrow))head(a,angle+Math.PI);if(['both','end'].includes(s.arrow))head(b,angle);}if(s.sizeMm&&s.type==='line'){const d=lineDimensionLayout(c,s);if(d.available>0){c.save();c.translate(d.x,d.y);c.rotate(d.angle);c.font='600 '+Math.max(.01,d.fontSize)+'px system-ui';c.textAlign='center';c.textBaseline='middle';c.fillText(d.label,0,0,d.available);c.restore();}}else if(s.sizeMm){c.font='600 13px system-ui';c.textAlign='center';c.fillText(s.sizeMm+' მმ',s.x+s.w/2,s.y+s.h/2-7);}c.restore();}
-function handles(){const s=shapes[selected];if(tool!=='select'||!s||s.locked||s.type==='line')return [];return [[0,0],[1,0],[0,1],[1,1]].map(([a,b])=>({a,b,x:s.x+a*s.w,y:s.y+b*s.h}));}function resizeHandle(p){return handles().find(h=>Math.hypot(h.x-p.x,h.y-p.y)<12/zoom);}function drawHandles(){ctx.save();ctx.fillStyle='white';ctx.strokeStyle='#008580';ctx.lineWidth=1.5/zoom;for(const h of handles()){ctx.fillRect(h.x-4/zoom,h.y-4/zoom,8/zoom,8/zoom);ctx.strokeRect(h.x-4/zoom,h.y-4/zoom,8/zoom,8/zoom);}ctx.restore();}function resizeObject(g,p){const o=g.original,h=g.handle,s=shapes[selected];const ax=o.x+(1-h.a)*o.w,ay=o.y+(1-h.b)*o.h;const w=Math.max(20,Math.abs(p.x-ax)),hh=Math.max(20,Math.abs(p.y-ay));Object.assign(s,{x:h.a?ax:ax-w,y:h.b?ay:ay-hh,w,h:hh});}
+function handles(){const s=shapes[selected];if(tool!=='select'||!s||s.locked||s.type==='line')return [];return [[0,0],[1,0],[0,1],[1,1]].map(([a,b])=>({a,b,x:s.x+a*s.w,y:s.y+b*s.h}));}function resizeHandle(p){return handles().find(h=>Math.hypot(h.x-p.x,h.y-p.y)<12/zoom);}function drawHandles(){ctx.save();ctx.fillStyle='white';ctx.strokeStyle='#008580';ctx.lineWidth=1.5/zoom;for(const h of handles()){ctx.fillRect(h.x-4/zoom,h.y-4/zoom,8/zoom,8/zoom);ctx.strokeRect(h.x-4/zoom,h.y-4/zoom,8/zoom,8/zoom);}ctx.restore();}function resizeObject(g,p){const o=g.original,h=g.handle,s=shapes[selected];const ax=o.x+(1-h.a)*o.w,ay=o.y+(1-h.b)*o.h;const w=Math.max(20,Math.abs(p.x-ax)),hh=Math.max(20,Math.abs(p.y-ay));if(s.type==='rollerShutter'){
+  // Dragging a handle resizes the schematic while retaining measured proportions.
+  const scale=Math.min(w/o.w,hh/o.h);const nw=o.w*scale,nh=o.h*scale;
+  Object.assign(s,{x:h.a?ax:ax-nw,y:h.b?ay:ay-nh,w:nw,h:nh});
+}else Object.assign(s,{x:h.a?ax:ax-w,y:h.b?ay:ay-hh,w,h:hh});}
 function alignMove(g,mx,my){g.guides=[];if(!g.origins.length)return{x:mx,y:my};const o=g.origins[0],s=shapes[o.i],ids=new Set(g.origins.map(o=>o.i));for(const axis of ['x','y']){const dim=axis==='x'?'w':'h',base=o[axis]+(axis==='x'?mx:my);let best=8/zoom,delta=0,guide;for(const [i,t] of shapes.entries()){if(ids.has(i))continue;for(const a of [0,.5,1])for(const b of [0,.5,1]){const target=t[axis]+b*t[dim],d=target-(base+a*s[dim]);if(Math.abs(d)<best){best=Math.abs(d);delta=d;guide=target;}}}if(guide!==undefined){g.guides.push({axis,guide});if(axis==='x')mx+=delta;else my+=delta;}}return{x:mx,y:my};}function drawGuides(){ctx.save();ctx.strokeStyle='#00a58c';ctx.lineWidth=1/zoom;ctx.setLineDash([5/zoom,4/zoom]);for(const g of gesture?.guides||[]){if(g.axis==='x')line(ctx,g.guide,0,g.guide,PAPER.h);else line(ctx,0,g.guide,PAPER.w,g.guide);}ctx.restore();}
-const more=document.createElement('dialog');more.innerHTML='<h2>დამატებითი ხელსაწყოები</h2><div class="choices"><button id="numberAll">ავტომატური ნუმერაცია</button><button id="calcAll">ფართობი / პერიმეტრი</button><button id="saveTemplate">შაბლონის შენახვა</button><button id="loadTemplate">შაბლონის ჩასმა</button><button id="fullScreen">სრული ეკრანი</button><button id="groupAll">დაჯგუფება / დაშლა</button><button id="closeMore">დახურვა</button></div>';document.body.append(more);$('moreTools').onclick=()=>more.showModal();$('closeMore').onclick=()=>more.close();$('numberAll').onclick=()=>{checkpoint();let n=0;for(const s of shapes)if(['window','door'].includes(s.type))s.number=++n;more.close();render();};$('calcAll').onclick=()=>{const items=pages.flat().filter(s=>['window','door'].includes(s.type));const a=items.reduce((v,s)=>v+s.widthMm*s.heightMm/1e6,0),p=items.reduce((v,s)=>v+2*(s.widthMm+s.heightMm)/1000,0);alert('ფართობი: '+a.toFixed(2)+' მ²\nგარე პერიმეტრი: '+p.toFixed(2)+' მ');};$('saveTemplate').onclick=()=>{try{localStorage.setItem('garanti-paper-test-template',JSON.stringify(chosen().map(i=>shapes[i])));notify('შაბლონი შენახულია');more.close();}catch{notify('შენახვა ვერ მოხერხდა');}};$('loadTemplate').onclick=()=>{try{clipboard=JSON.parse(localStorage.getItem('garanti-paper-test-template')||'[]');pasteSelection();more.close();}catch{notify('შაბლონი ვერ გაიხსნა');}};$('fullScreen').onclick=()=>{more.close();if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen?.();};$('groupAll').onclick=()=>{const ids=chosen();if(!ids.length)return;checkpoint();const id=shapes[ids[0]].groupId;const key=id&&ids.every(i=>shapes[i].groupId===id)?null:Date.now().toString();ids.forEach(i=>shapes[i].groupId=key);more.close();render();};
+const more=document.createElement('dialog');more.innerHTML='<h2>დამატებითი ხელსაწყოები</h2><div class="choices"><button id="numberAll">ავტომატური ნუმერაცია</button><button id="calcAll">ფართობი / პერიმეტრი</button><button id="saveTemplate">შაბლონის შენახვა</button><button id="loadTemplate">შაბლონის ჩასმა</button><button id="fullScreen">სრული ეკრანი</button><button id="groupAll">დაჯგუფება / დაშლა</button><button id="closeMore">დახურვა</button></div>';document.body.append(more);$('moreTools').onclick=()=>more.showModal();$('closeMore').onclick=()=>more.close();$('numberAll').onclick=()=>{checkpoint();let n=0;for(const s of shapes)if(dimensionedTypes.includes(s.type))s.number=++n;more.close();render();};$('calcAll').onclick=()=>{const items=pages.flat().filter(s=>dimensionedTypes.includes(s.type));const a=items.reduce((v,s)=>v+s.widthMm*s.heightMm/1e6,0),p=items.reduce((v,s)=>v+2*(s.widthMm+s.heightMm)/1000,0);alert('ფართობი: '+a.toFixed(2)+' მ²\nგარე პერიმეტრი: '+p.toFixed(2)+' მ');};$('saveTemplate').onclick=()=>{try{localStorage.setItem('garanti-paper-test-template',JSON.stringify(chosen().map(i=>shapes[i])));notify('შაბლონი შენახულია');more.close();}catch{notify('შენახვა ვერ მოხერხდა');}};$('loadTemplate').onclick=()=>{try{clipboard=JSON.parse(localStorage.getItem('garanti-paper-test-template')||'[]');pasteSelection();more.close();}catch{notify('შაბლონი ვერ გაიხსნა');}};$('fullScreen').onclick=()=>{more.close();if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen?.();};$('groupAll').onclick=()=>{const ids=chosen();if(!ids.length)return;checkpoint();const id=shapes[ids[0]].groupId;const key=id&&ids.every(i=>shapes[i].groupId===id)?null:Date.now().toString();ids.forEach(i=>shapes[i].groupId=key);more.close();render();};
 
 const selectionActionIcons={
  duplicate:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/>',
@@ -946,7 +1013,7 @@ function positionSelectionActions(){
  const single=ids.length===1,s=shapes[ids[0]],locked=ids.some(i=>shapes[i].locked),allLocked=ids.every(i=>shapes[i].locked),sameGroup=!!s.groupId&&ids.every(i=>shapes[i].groupId===s.groupId);
  for(const btn of bar.querySelectorAll('button')){
   const k=btn.dataset.action;btn.hidden=(['rotate','flip','settings'].includes(k)&&!single)||(['group','alignX','alignY'].includes(k)&&single)||(['spaceX','spaceY'].includes(k)&&ids.length<3);
-  btn.disabled=(['rotate','flip','alignX','alignY','spaceX','spaceY','delete'].includes(k)&&locked)|| (k==='rotate'&&['photo','text'].includes(s.type))||(k==='flip'&&!['line','window','door'].includes(s.type));
+  btn.disabled=(['rotate','flip','alignX','alignY','spaceX','spaceY','delete'].includes(k)&&locked)|| (k==='rotate'&&['photo','text','rollerShutter'].includes(s.type))||(k==='flip'&&s.type!=='line'&&!dimensionedTypes.includes(s.type));
   if(k==='lock'){btn.classList.toggle('active',allLocked);btn.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+selectionActionIcons[allLocked?'unlock':'lock']+'</svg>';btn.title=allLocked?'განბლოკვა':'დაბლოკვა';btn.setAttribute('aria-label',btn.title);}
   if(k==='group'){btn.classList.toggle('active',sameGroup);btn.title=sameGroup?'ჯგუფის დაშლა':'დაჯგუფება';btn.setAttribute('aria-label',btn.title);}
  }
