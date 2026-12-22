@@ -2,6 +2,7 @@
 (() => {
   'use strict';
   const revisions=new Map(),saved=new Map(),jobs=new Map();
+  let activeId=null,pollBusy=false;
   const path=id=>'/api/projects/'+encodeURIComponent(id);
   function status(){
     const all=[...jobs.values()];
@@ -74,20 +75,42 @@
     const j=jobs.get(id);
     if(j&&(j.pending||j.running||j.error))throw Error('ჯერ დაასრულე მიმდინარე პროექტის შენახვა.');
     const record=await request(path(id));
-    revisions.set(id,record.revision);saved.set(id,bodyOf(record));return record;
+    revisions.set(id,record.revision);saved.set(id,bodyOf(record));activeId=id;return record;
   }
   async function remove(id,revision){
     const j=jobs.get(id);
     if(j&&(j.pending||j.running||j.error))throw Error('ჯერ შეინახე პროექტი.');
     await request(path(id),'DELETE',undefined,revision??revisions.get(id));
-    jobs.delete(id);revisions.delete(id);saved.delete(id);status();
+    jobs.delete(id);revisions.delete(id);saved.delete(id);if(activeId===id)activeId=null;status();
   }
   function abandon(id){
     const j=jobs.get(id);
     if(j?.running)throw Error('შენახვა მიმდინარეობს');
     if(j){clearTimeout(j.timer);for(const w of j.pending?.waiters||[])w.reject(Error('ცვლილებები ცალკე ასლში შეინახა'));}
-    jobs.delete(id);revisions.delete(id);saved.delete(id);status();
+    jobs.delete(id);revisions.delete(id);saved.delete(id);if(activeId===id)activeId=null;status();
   }
+  async function pollRemote(){
+    if(pollBusy||!activeId||!navigator.onLine)return;
+    const id=activeId,j=jobs.get(id);
+    if(j&&(j.pending||j.running||j.error))return;
+    pollBusy=true;
+    try{
+      const list=await request('/api/projects');
+      const meta=list.find(x=>x.id===id);
+      if(!meta){window.dispatchEvent(new CustomEvent('naxazi:remote-delete',{detail:{id}}));return;}
+      if(Number(meta.revision)>Number(revisions.get(id)||0)){
+        const record=await request(path(id));
+        if(activeId!==id)return;
+        const currentJob=jobs.get(id);
+        if(currentJob&&(currentJob.pending||currentJob.running||currentJob.error))return;
+        revisions.set(id,record.revision);saved.set(id,bodyOf(record));
+        window.dispatchEvent(new CustomEvent('naxazi:remote-update',{detail:{record}}));
+      }
+    }catch(e){/* keep local work available; the next poll retries */}
+    finally{pollBusy=false;}
+  }
+  setInterval(()=>{if(document.visibilityState==='visible')pollRemote();},1800);
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')pollRemote();});
   window.addEventListener('online',()=>{for(const [id,j] of jobs)if(j.pending&&!j.running&&j.error?.status!==409){j.error=null;arm(id,j,0);}status();});
   window.addEventListener('beforeunload',e=>{if([...jobs.values()].some(j=>j.pending||j.running||j.error)){e.preventDefault();e.returnValue='';}});
   window.NaxaziServer={list:()=>request('/api/projects'),open,create,save,remove,abandon,hasConflict:id=>jobs.get(id)?.error?.status===409,readBackup:id=>request(path(id))};
