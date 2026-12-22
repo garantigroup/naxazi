@@ -89,7 +89,7 @@ byId('recognitionApply').onclick=async()=>{
  const widthMm=Number(byId('recognitionWidth').value),heightMm=Number(byId('recognitionHeight').value);
  if(!(widthMm>0&&heightMm>0)){status('მიუთითე რეალური სიგანე და სიმაღლე მილიმეტრებში.');return;}
  const w0=widthMm/8,h0=heightMm/8;
- if(w<24||h<24){status('მითითებული ზომები ძალიან მცირეა.');return;}
+ if(w0<24||h0<24){status('მითითებული ზომები ძალიან მცირეა.');return;}
  const maxW=Number(DRAW_AREA.w)-48,maxH=Number(DRAW_AREA.h)-54,k=Math.min(1,maxW/w0,maxH/h0),fw=w0*k,fh=h0*k;
  const pos=placement(DRAW_AREA.x+(DRAW_AREA.w-fw)/2,DRAW_AREA.y+(DRAW_AREA.h-fh)/2,fw,fh).pos;
  const shape={type:detected.type,x:pos.x,y:pos.y,w:fw,h:fh,widthMm,heightMm,dividers:detected.dividers,horizontalDividers:detected.horizontalDividers,swing:detected.type==='door',recognition:{source:sourceName,method:'image-projection-v1',ocrText:detected.ocrText.slice(0,1200)}};
