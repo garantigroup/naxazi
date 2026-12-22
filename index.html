@@ -71,6 +71,7 @@ header{display:flex!important;align-items:center!important;justify-content:space
 <div id="projectList"></div><p id="managerError" role="alert"></p><footer><button type="button" id="projectExport">ექსპორტი</button><button type="button" id="projectImport">იმპორტი</button><input type="file" id="projectBackupFile" accept=".json,application/json" hidden style="display:none"><button id="closeManager">დახურვა</button></footer>
 </dialog>
 <dialog id="quickOpening" aria-labelledby="quickTitle"><h2 id="quickTitle">სექციის გაღება</h2><div class="choices" id="quickChoices"></div><footer><button data-close>დახურვა</button></footer></dialog>
+<dialog id="dividerDimensionDialog"><form id="dividerDimensionForm"><h2>ტიხრის ზუსტი მდებარეობა</h2><label id="dividerDimensionLabel" for="dividerDimensionValue">ზომა მმ-ში</label><input id="dividerDimensionValue" type="number" min="1" step="1" required inputmode="numeric"><p id="dividerDimensionHint">მიუთითე მანძილი არჩეული სექციის საწყისი კიდიდან.</p><footer><button type="button" id="dividerDimensionCancel">დატოვება</button><button class="primary" type="submit">ზომის დაყენება</button></footer></form></dialog>
 <dialog id="properties">
   <form method="dialog" id="propertyForm">
     <h2>სექციების გაღება</h2>
@@ -588,6 +589,7 @@ function hit(p){
     return Math.hypot(p.x-a.x-t*dx,p.y-a.y-t*dy)<=9/zoom;
   });
 }
+let dividerEdit=null;
 function addDivider(s,p,horizontal){
   const panes=framePanes(s),index=paneAt(s,p,panes);
   if(index<0)return;
@@ -596,10 +598,37 @@ function addDivider(s,p,horizontal){
   const start=horizontal?'top':'left',end=horizontal?'bottom':'right';
   if(Math.min(at-cell[start],cell[end]-at)*span<20)return;
   checkpoint();
+  const basePanes=structuredClone(panes);
   panes.splice(index,1,{...cell,[end]:at},{...cell,[start]:at,opening:'fixed'});
   panes.sort((a,b)=>a.top-b.top||a.left-b.left);
   storePanes(s,panes);
+  const total=horizontal?(Number(s.heightMm)||Math.round(s.h*2*unit)):(Number(s.widthMm)||Math.round(s.w*2*unit));
+  const current=Math.max(1,Math.round(total*at)-Math.round(total*cell[start]));
+  dividerEdit={s,basePanes,index,cell,horizontal};
+  $('dividerDimensionLabel').textContent=(horizontal?'მანძილი ზემოდან':'მანძილი მარცხნიდან')+' · მმ';
+  $('dividerDimensionHint').textContent='სექციის ზომა: '+(Math.round(total*cell[end])-Math.round(total*cell[start]))+' მმ. მიუთითე ტიხრამდე ზუსტი მანძილი.';
+  $('dividerDimensionValue').max=String(Math.max(1,Math.round(total*cell[end])-Math.round(total*cell[start])-1));
+  $('dividerDimensionValue').value=String(current);
+  $('dividerDimensionDialog').showModal();
 }
+$('dividerDimensionCancel').onclick=()=>{$('dividerDimensionDialog').close();dividerEdit=null;};
+$('dividerDimensionForm').onsubmit=e=>{
+  e.preventDefault();
+  if(!dividerEdit)return;
+  const {s,basePanes,index,cell,horizontal}=dividerEdit;
+  const value=Number($('dividerDimensionValue').value);
+  const total=horizontal?(Number(s.heightMm)||Math.round(s.h*2*unit)):(Number(s.widthMm)||Math.round(s.w*2*unit));
+  const start=horizontal?'top':'left',end=horizontal?'bottom':'right';
+  const cellMm=Math.round(total*cell[end])-Math.round(total*cell[start]);
+  if(!Number.isFinite(value)||value<1||value>=cellMm){$('dividerDimensionValue').setCustomValidity('ზომა უნდა იყოს სექციის სრული ზომის ფარგლებში');$('dividerDimensionValue').reportValidity();return;}
+  $('dividerDimensionValue').setCustomValidity('');
+  const at=cell[start]+(cell[end]-cell[start])*(value/cellMm);
+  checkpoint();
+  const next=structuredClone(basePanes);
+  next.splice(index,1,{...cell,[end]:at},{...cell,[start]:at,opening:'fixed'});
+  next.sort((a,b)=>a.top-b.top||a.left-b.left);
+  storePanes(s,next);dividerEdit=null;$('dividerDimensionDialog').close();render();persist();
+};
 let lastTap=null,quickOpenedAt=-Infinity;
 // A compatibility click from the second tap must not activate the newly opened dialog.
 $('quickOpening').addEventListener('click',e=>{
