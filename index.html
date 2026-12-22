@@ -783,7 +783,7 @@ function end(e){
   gesture=null;restoreCursor();
   if(g.rightPan){syncVisiblePage();render();return;}
   if(g.mode==='dimension'){openInlineDimension(g.dimension.s,g.dimension.key);render();return;}
-  if(g.mode==='dividerMove'){const changed=JSON.stringify(g.divider.base)!==JSON.stringify(framePanes(g.divider.s));if(changed){checkpoint(g.before);render();persist();}restoreCursor();return;}
+  if(g.mode==='dividerMove'){const changed=JSON.stringify(g.divider.base)!==JSON.stringify(framePanes(g.divider.s));if(changed){past.push(g.before);if(past.length>40)past.shift();future=[];render();persist();}restoreCursor();return;}
   if(g.mode==='hold'){selectGroup([g.target]);if(shapes[g.target]?.type==='line'&&!shapes[g.target].locked)openInlineDimension(shapes[g.target],'sizeMm');else openObject();render();return;}
   if(g.mode==='resize'){past.push(g.before);future=[];persist();render();return;}
   if(['marquee','groupMove','selectTap'].includes(g.mode)){
