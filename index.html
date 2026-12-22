@@ -153,8 +153,10 @@ button('undo','გაუქმება',()=>history(false));
 button('redo','გამეორება',()=>history(true));
 
 const PRICE_DEFAULTS={profilePerM:0,glassPerM2:0,hardwarePerUnit:0,fabricationPerM2:0,installationPerM2:0,shutterPerM2:0,motorPerUnit:0,delivery:0,discountPct:0,extra:0};
+const GEL_PER_USD=2.5846, PRICE_KEYS=Object.keys(PRICE_DEFAULTS).filter(k=>k!=='discountPct');
 let priceStep=0,priceSnapshot=[];
-const priceLabels={profilePerM:'პროფილი · ₾ / გრძ.მ',glassPerM2:'მინა · ₾ / მ²',hardwarePerUnit:'ფურნიტურა · ₾ / კონსტრუქცია',fabricationPerM2:'დამზადება · ₾ / მ²',installationPerM2:'მონტაჟი · ₾ / მ²',shutterPerM2:'ჟალუზის მასალა · ₾ / მ²',motorPerUnit:'ძრავა · ₾ / ცალი',delivery:'ტრანსპორტირება · ₾',discountPct:'ფასდაკლება · %',extra:'სხვა ხარჯი · ₾'};
+const priceLabels={profilePerM:'პროფილი · $ / გრძ.მ',glassPerM2:'მინა · $ / მ²',hardwarePerUnit:'ფურნიტურა · $ / კონსტრუქცია',fabricationPerM2:'დამზადება · $ / მ²',installationPerM2:'მონტაჟი · $ / მ²',shutterPerM2:'ჟალუზის მასალა · $ / მ²',motorPerUnit:'ძრავა · $ / ცალი',delivery:'ტრანსპორტირება · $',discountPct:'ფასდაკლება · %',extra:'სხვა ხარჯი · $'};
+function priceEnsureCurrency(){if(!current||current.pricingCurrency==='USD')return;const oldPricing=current.pricing||{};current.pricing=Object.fromEntries(Object.entries({...PRICE_DEFAULTS,...oldPricing}).map(([key,value])=>[key,PRICE_KEYS.includes(key)?(Number(value)||0)/GEL_PER_USD:(Number(value)||0)]));current.pricingCurrency='USD';}
 function priceReadProject(){
  const rows=[];
  (pages||[shapes]).forEach((page,pi)=>(page||[]).forEach((s,si)=>{
@@ -183,7 +185,7 @@ function priceReadProject(){
  }));
  return rows;
 }
-function priceMoney(n){return (Number(n)||0).toLocaleString('ka-GE',{minimumFractionDigits:2,maximumFractionDigits:2})+' ₾'}
+function priceMoney(n){return '$'+(Number(n)||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
 function priceCalculate(){
  const t={...PRICE_DEFAULTS,...(current?.pricing||{})},rows=priceSnapshot;
  let profile=0,glass=0,hardware=0,fabrication=0,installation=0,shutter=0,motor=0;
@@ -203,7 +205,7 @@ function priceRender(){
   const count={ფანჯარა:0,კარი:0,ჟალუზი:0};rows.forEach(r=>count[r.type]++);
   body.innerHTML='<p class="price-muted">პროგრამამ წაიკითხა გახსნილი პროექტის ყველა ფურცლის ზომები. ეს მონაცემები ნახაზს არ ცვლის.</p><div class="price-cards"><div class="price-card">ფანჯრები<b>'+count['ფანჯარა']+'</b></div><div class="price-card">კარები<b>'+count['კარი']+'</b></div><div class="price-card">ჟალუზები<b>'+count['ჟალუზი']+'</b></div></div><div class="price-total"><span>კონსტრუქციების რაოდენობა</span><b>'+rows.length+'</b></div><div class="price-total"><span>ჯამური ფართობი</span><b>'+priceCalculate().area.toFixed(3)+' მ²</b></div><table class="price-table"><thead><tr><th>ტიპი / ფურცელი</th><th>ზომა</th><th>ფართობი</th><th>სექცია</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+r.type+' · '+r.page+'</td><td>'+r.width+' × '+r.height+' მმ</td><td>'+r.area.toFixed(3)+'</td><td>'+r.paneCount+'</td></tr>').join('')+'</tbody></table>'+(rows.length?'':'<p>ნახაზში ჯერ არ არის ზომიანი ფანჯარა, კარი ან ჟალუზი.</p>');
  }else if(priceStep===1){
-  body.innerHTML='<p class="price-muted">შეავსე შენი მიმდინარე ტარიფები ლარში. ნულოვანი ან ცარიელი მნიშვნელობა ხარჯს არ დაამატებს. პროფილის რაოდენობა ითვლება გარე პერიმეტრითა და შიდა ტიხრებით.</p><div class="price-grid">'+Object.entries(priceLabels).map(([key,label])=>'<label class="price-field">'+label+'<input type="number" min="0" step="0.01" inputmode="decimal" data-price="'+key+'" value="'+(Number((current.pricing||{})[key]??PRICE_DEFAULTS[key])||0)+'"></label>').join('')+'</div><p class="price-muted">შენიშვნა: მინის ფართობი ამ ვერსიაში კონსტრუქციის მთლიან ფართობს უდრის; ღიობებისა და მინის ტიპების სპეციფიკური გამოკლება ჯერ არ ხდება.</p>';
+  body.innerHTML='<p class="price-muted">შეავსე მასალებისა და სამუშაოების ტარიფები აშშ დოლარში ($). ნულოვანი ან ცარიელი მნიშვნელობა ხარჯს არ დაამატებს. პროფილის რაოდენობა ითვლება გარე პერიმეტრითა და შიდა ტიხრებით.</p><div class="price-grid">'+Object.entries(priceLabels).map(([key,label])=>'<label class="price-field">'+label+'<input type="number" min="0" step="0.01" inputmode="decimal" data-price="'+key+'" value="'+(Number((current.pricing||{})[key]??PRICE_DEFAULTS[key])||0)+'"></label>').join('')+'</div><p class="price-muted">შენიშვნა: მინის ფართობი ამ ვერსიაში კონსტრუქციის მთლიან ფართობს უდრის; ღიობებისა და მინის ტიპების სპეციფიკური გამოკლება ჯერ არ ხდება.</p>';
   body.querySelectorAll('[data-price]').forEach(input=>input.addEventListener('input',()=>{const key=input.dataset.price;current.pricing={...PRICE_DEFAULTS,...(current.pricing||{}),[key]:Math.max(0,Number(input.value)||0)};}));
  }else{
   const c=priceCalculate(),lines=[['პროფილი',c.profile],['მინა',c.glass],['ფურნიტურა',c.hardware],['ჟალუზის მასალა',c.shutter],['ძრავები',c.motor],['დამზადება',c.fabrication],['მონტაჟი',c.installation],['ტრანსპორტირება',c.delivery],['სხვა ხარჯი',c.extra]];
@@ -213,7 +215,7 @@ function priceRender(){
 $('priceCalcButton').onclick=async()=>{
  if(!current){notify('ჯერ გახსენი კონკრეტული პროექტი');return;}
  if(!await persist())return;
- priceSnapshot=priceReadProject();priceStep=0;priceRender();$('priceDialog').showModal();
+ priceEnsureCurrency();priceSnapshot=priceReadProject();priceStep=0;priceRender();$('priceDialog').showModal();
 };
 $('priceClose').onclick=()=>$('priceDialog').close();
 $('priceBack').onclick=()=>{if(priceStep>0){priceStep--;priceRender();}};
@@ -1057,7 +1059,7 @@ async function persist(){
 function applyRemoteProject(record){
   if(!current||current.id!==record.id)return;
   closeInlineDimension();
-  current={id:record.id,name:record.name,pricing:record.pricing||{}};
+  current={id:record.id,name:record.name,pricing:record.pricing||{},pricingCurrency:record.pricingCurrency||null};
   pages=Array.isArray(record.pages)&&record.pages.length?record.pages:[record.shapes||[]];
   pageIndex=Math.max(0,Math.min(record.pageIndex||0,pages.length-1));shapes=pages[pageIndex];
   contacts.forEach((id,i)=>$(id).value=record.fields?.[i]||'');
@@ -1067,7 +1069,7 @@ function applyRemoteProject(record){
 }
 function activate(record){
   closeInlineDimension();
-  current={id:record.id,name:record.name,pricing:record.pricing||{}};pages=Array.isArray(record.pages)&&record.pages.length?record.pages:[record.shapes||[]];pageIndex=Math.max(0,Math.min(record.pageIndex||0,pages.length-1));shapes=pages[pageIndex];pageLabel();
+  current={id:record.id,name:record.name,pricing:record.pricing||{},pricingCurrency:record.pricingCurrency||null};pages=Array.isArray(record.pages)&&record.pages.length?record.pages:[record.shapes||[]];pageIndex=Math.max(0,Math.min(record.pageIndex||0,pages.length-1));shapes=pages[pageIndex];pageLabel();
   contacts.forEach((id,i)=>$(id).value=record.fields?.[i]||'');if(!$('orderNo').value)$('orderNo').value=record.name;
   past=[];future=[];selectGroup([]);clipboard=[];setTool('select');lastTap=null;fit();
   $('projectsButton').textContent='პროექტები ▾ · '+record.name;
