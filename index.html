@@ -36,7 +36,7 @@ dialog{border:1px solid var(--line);border-radius:10px;padding:20px;width:min(36
 
 header{display:flex!important;align-items:center!important;justify-content:space-between!important;padding:8px 14px!important}.brand{display:flex;align-items:center;gap:12px;font-size:19px;margin:0!important}.brand #projectsButton{font-size:12px;max-width:190px;text-align:left}.brand-label{white-space:nowrap}.paper-mode{font-size:11px;letter-spacing:.04em;color:#607483;white-space:nowrap}.paper-fields{position:absolute;left:0;top:0;width:595px;height:842px;transform-origin:0 0;pointer-events:none;z-index:3;overflow:hidden}.paper-fields[hidden]{display:none}.paper-fields input{position:absolute;pointer-events:auto;border:0;border-radius:0;background:#fff;color:#233c57;font-size:11px;font-weight:500;padding:1px 3px;line-height:18px;height:19px;outline:none;box-shadow:none;touch-action:auto;min-width:0}.paper-fields input:focus{background:#eff7ff;outline:1px solid #527d9b;border-radius:2px}.paper-fields input::placeholder{color:#a6b1bb;font-size:9px}.paper-fields input:hover{background:#f4f8fc}.paper-fields input:focus-visible{outline:1px solid #527d9b}.paper-fields input:not(:focus){background:#fbfcfe}.paper-fields input:focus{z-index:1}@media(max-width:600px){.paper-mode{display:none}.brand{font-size:16px;gap:8px}.brand #projectsButton{max-width:160px}.toolbar{padding-block:5px}}
  
-#selectionActions{position:absolute;z-index:6;display:flex;align-items:center;gap:2px;padding:4px;background:#fff;border:1px solid #cbdadf;border-radius:10px;box-shadow:0 4px 16px #20304129;max-width:calc(100% - 12px);overflow-x:auto;touch-action:manipulation}
+#polylineFinish{position:absolute;z-index:7;display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:#13834b;color:#fff;border:2px solid white;box-shadow:0 3px 14px #173a2b55;font-size:24px;font-weight:800;transform:translate(8px,-50%)}#polylineFinish[hidden]{display:none}#polylineCancel{height:36px;padding:0 10px;color:#a23524;border:1px solid #efd0d0;background:#fff7f7;white-space:nowrap}#selectionActions{position:absolute;z-index:6;display:flex;align-items:center;gap:2px;padding:4px;background:#fff;border:1px solid #cbdadf;border-radius:10px;box-shadow:0 4px 16px #20304129;max-width:calc(100% - 12px);overflow-x:auto;touch-action:manipulation}
 #selectionActions[hidden]{display:none}#selectionActions button{flex:0 0 36px;width:36px;height:36px;display:grid;place-items:center;padding:0;border:0;border-radius:6px;color:#203041;background:#fff}
 #selectionActions button:hover,#selectionActions button:focus-visible{background:#e6f2f2;color:#075858}#selectionActions button:disabled{opacity:.32;cursor:default}#selectionActions button[hidden]{display:none}#selectionActions button.active{background:#e0efed;color:#075858}#selectionActions button[data-action="delete"]{color:#b33131}#selectionActions button[data-action="delete"]:hover{background:#fff0f0}#selectionActions svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 @media(pointer:coarse){#selectionActions button{flex-basis:44px;width:44px;height:44px}}
@@ -56,7 +56,7 @@ header{display:flex!important;align-items:center!important;justify-content:space
 <input id="orderNo" aria-label="შეკვეთის ნომერი" maxlength="60" style="left:474px;top:30px;width:95px">
 <input id="leadNo" aria-label="ლიდის ნომერი" maxlength="60" style="left:474px;top:54px;width:95px">
 </div><p id="status" role="status"></p>
-<div id="selectionActions" role="toolbar" aria-label="მონიშნული ობიექტის ხელსაწყოები" hidden></div>
+<div id="selectionActions" role="toolbar" aria-label="მონიშნული ობიექტის ხელსაწყოები" hidden></div><button id="polylineFinish" type="button" aria-label="დასრულება" title="დასრულება და ხაზებით შეერთება" hidden>✓</button>
 <form id="inlineDimension" hidden><input id="inlineValue" aria-label="ზომა მილიმეტრებში" autocomplete="off" maxlength="40"><button type="submit" aria-label="შენახვა">✓</button><button type="button" id="inlineStyle" title="ხაზის სტილი" hidden>⋯</button><button type="button" id="inlineCancel" aria-label="გაუქმება">×</button></form>
   <div class="zoom"><button id="out" title="დაპატარავება" aria-label="დაპატარავება">−</button><output id="scale">100%</output><button id="in" title="გადიდება" aria-label="გადიდება">+</button><button id="fit" title="ნახაზის მორგება" aria-label="ნახაზის მორგება">⛶</button></div>
 </main>
@@ -90,7 +90,7 @@ const unit = 4;
 const PAPER={x:0,y:0,w:595,h:842}; // A4 landscape in canvas world units
 const initialShapes = [];
 let shapes=structuredClone(initialShapes);
-let selected = -1, tool = 'select', gesture, statusTimer;
+let selected = -1, tool = 'select', gesture, statusTimer, polylineDraft=null;
 let group=new Set(), clipboard=[];
 const touchPoints=new Map();
 let pinch=null, touchNavigation=false;
@@ -134,6 +134,8 @@ function button(id,label,action,selectable=false){
 const dimensionedTypes=['window','door','rollerShutter'];
 const labels={select:'მონიშვნა · ჯგუფის გადაადგილება',window:'ფანჯრის დახაზვა',door:'კარის დახაზვა',rollerShutter:'ელექტრო დამცავი ჟალუზი',divider:'ვერტიკალური გამყოფი',horizontalDivider:'ჰორიზონტალური ტიხარი',pencil:'ფანქარი · ხაზის გავლება',arrow:'ცალმხრივი ისარი',doubleArrow:'ორმხრივი ისარი',rectangle:'მართკუთხედი',ellipse:'ელიფსი',poly:'მრავალწერტილიანი ხაზი',text:'ტექსტის დამატება'};
 for(const [id,label] of Object.entries(labels))button(id,label,()=>id==='window'?$('sectionDialog').showModal():setTool(id),true);
+const polylineCancel=document.createElement('button');polylineCancel.type='button';polylineCancel.id='polylineCancel';polylineCancel.textContent='გაუქმება';polylineCancel.hidden=true;polylineCancel.onclick=cancelPolyline;$('toolbar').append(polylineCancel);
+$('polylineFinish').addEventListener('pointerdown',e=>e.stopPropagation());$('polylineFinish').onclick=finishPolyline;
 button('photo','ფოტოს დამატება',()=>{$('cameraStatus').textContent='';$('photoDialog').showModal()});
 $('toolbar').append(Object.assign(document.createElement('span'),{className:'divider'}));
 
@@ -208,11 +210,15 @@ function notify(message){
 function setTool(next){
   if(inlineTarget)closeInlineDimension();
   if(tool!==next){lastTap=null;if(next==='select'){selectGroup(shapes[selected]?[selected]:[]);}else{group.clear();}}
+  if(next!=='poly'&&polylineDraft)polylineDraft=null;
   tool=next;
+  $('polylineCancel').hidden=next!=='poly';
+  $('polylineFinish').hidden=true;
   for(const id of Object.keys(labels))$('tool-'+id).setAttribute('aria-pressed',String(id===tool));
   canvas.style.cursor=tool==='select'?'default':'crosshair';
   if(next==='select')notify('მონიშვნა · ხედის გადაადგილება: მარჯვენა ღილაკით ან ორი თითით');
   if(next==='pencil')notify('ხაზის გასავლებად გადაატარე თითი ერთი კვანძიდან მეორემდე');
+  if(next==='poly')notify('დაამატე წერტილები ნახაზზე. ბოლო წერტილთან მწვანე ✓ დაასრულებს ხაზს.');
   if(next==='text')notify('ტექსტის დასამატებლად შეეხე ადგილს ნახაზზე');
   if(dimensionedTypes.includes(next))notify('დასამატებლად შეეხე ადგილს ნახაზზე');
   render();
@@ -227,6 +233,10 @@ function history(forward){
   to.push(JSON.stringify(shapes));shapes=JSON.parse(from.pop());selectGroup([]);render();persist();
 }
 function line(c,x,y,a,b){c.beginPath();c.moveTo(x,y);c.lineTo(a,b);c.stroke()}
+function cancelPolyline(){polylineDraft=null;setTool('select');}
+function finishPolyline(){if(tool!=='poly'||!polylineDraft)return;if(polylineDraft.length<2){notify('მინიმუმ 2 წერტილია საჭირო');return;}const pts=polylineDraft.slice(),minX=Math.min(...pts.map(p=>p.x)),minY=Math.min(...pts.map(p=>p.y)),maxX=Math.max(...pts.map(p=>p.x)),maxY=Math.max(...pts.map(p=>p.y));checkpoint();selected=shapes.push({type:'polyline',x:minX,y:minY,w:maxX-minX,h:maxY-minY,points:pts.map(p=>({x:p.x-minX,y:p.y-minY}))})-1;polylineDraft=null;setTool('select');selectGroup([selected]);render();persist();notify('ხაზი დასრულებულია · '+pts.length+' წერტილი');}
+function addPolylinePoint(p){const q=gridNode(p);if(!inside(q,DRAW_AREA))return;if(polylineDraft?.length&&Math.hypot(q.x-polylineDraft.at(-1).x,q.y-polylineDraft.at(-1).y)<1)return;if(!polylineDraft)polylineDraft=[];polylineDraft.push(q);render();notify('წერტილი '+polylineDraft.length+' დამატებულია · ✓ დასასრულებლად');}
+function positionPolylineFinish(){const b=$('polylineFinish');if(tool!=='poly'||!polylineDraft||polylineDraft.length<2){b.hidden=true;return;}const p=polylineDraft.at(-1),x=offset.x+p.x*zoom,y=offset.y+p.y*zoom;b.hidden=false;b.style.left=Math.max(8,Math.min(canvas.clientWidth-50,x+8))+'px';b.style.top=Math.max(24,Math.min(canvas.clientHeight-24,y))+'px';}
 let inlineTarget=null;
 // Shared label layout for drawing, PDF export and rotated hit testing.
 function lineDimensionLayout(c,s){
@@ -396,6 +406,7 @@ function paintShutter(c,s){
   c.restore();
 }
 function paint(c,s,active=false){
+  if(s.type==='polyline'){c.save();c.strokeStyle=active?'#008580':'#203041';c.lineWidth=3;c.lineCap='butt';c.lineJoin='miter';c.beginPath();s.points.forEach((p,i)=>i?c.lineTo(s.x+p.x,s.y+p.y):c.moveTo(s.x+p.x,s.y+p.y));c.stroke();c.restore();return;}
   if(['line','rectangle','ellipse'].includes(s.type)){paintGeometry(c,s,active);return;}
   if(dimensionedTypes.includes(s.type)){c.save();c.translate(s.x,s.y);c.scale(.5,.5);paintBase(c,{...s,x:0,y:0,w:s.w*2,h:s.h*2},active);c.restore();if(s.number){c.save();c.font='bold 12px system-ui';c.fillStyle='#075858';c.fillText('№'+s.number,s.x,s.y-8);c.restore();}return;}
   paintBase(c,s,active);
@@ -531,6 +542,7 @@ function render(){
     if(b){const pad=6/zoom;ctx.save();ctx.strokeStyle='#008580';ctx.lineWidth=1.5/zoom;ctx.setLineDash([5/zoom,3/zoom]);ctx.strokeRect(b.x-pad,b.y-pad,b.w+2*pad,b.h+2*pad);ctx.restore();}
     if(gesture?.mode==='marquee'){const r=rectBetween(gesture.p,gesture.tip);ctx.save();ctx.fillStyle='rgba(0,133,128,.12)';ctx.strokeStyle='#008580';ctx.lineWidth=1.5/zoom;ctx.setLineDash([5/zoom,3/zoom]);ctx.fillRect(r.x,r.y,r.w,r.h);ctx.strokeRect(r.x,r.y,r.w,r.h);ctx.restore();}
   }
+  if(polylineDraft?.length){ctx.save();ctx.strokeStyle='#087d70';ctx.fillStyle='#087d70';ctx.lineWidth=2/zoom;ctx.beginPath();polylineDraft.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke();polylineDraft.forEach((p,i)=>{ctx.beginPath();ctx.arc(p.x,p.y,4/zoom,0,Math.PI*2);ctx.fill();ctx.fillStyle='#203041';ctx.font='bold '+(10/zoom)+'px system-ui';ctx.textAlign='center';ctx.fillText(String(i+1),p.x,p.y-8/zoom);ctx.fillStyle='#087d70';});ctx.restore();}
   if(gesture?.guide){
     const {y,left,right}=gesture.guide;
     ctx.save();ctx.strokeStyle='#00796e';ctx.lineWidth=1.5/zoom;
@@ -538,7 +550,7 @@ function render(){
   }
   drawHandles();drawGuides();$('scale').value=Math.round(zoom*100)+'%';
   $('tool-undo').disabled=!past.length;$('tool-redo').disabled=!future.length;
-  positionInlineDimension();positionAddPage();positionPaperFields();positionSelectionActions();
+  positionInlineDimension();positionAddPage();positionPaperFields();positionSelectionActions();positionPolylineFinish();
   $('tool-remove').disabled=!chosen().length;
   $('tool-copy').disabled=!chosen().length;
   $('tool-paste').disabled=!clipboard.length;
@@ -568,6 +580,7 @@ $('out').onclick=()=>zoomAt(1/1.2);$('in').onclick=()=>zoomAt(1.2);$('fit').oncl
 canvas.addEventListener('wheel',e=>{e.preventDefault();zoomAt(e.deltaY>0?1/1.12:1.12,screen(e))},{passive:false});
 function hit(p){
   return shapes.findLastIndex(s=>{
+    if(s.type==='polyline'){for(let i=1;i<s.points.length;i++){const a={x:s.x+s.points[i-1].x,y:s.y+s.points[i-1].y},b={x:s.x+s.points[i].x,y:s.y+s.points[i].y},dx=b.x-a.x,dy=b.y-a.y,t=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/(dx*dx+dy*dy||1)));if(Math.hypot(p.x-a.x-t*dx,p.y-a.y-t*dy)<=9/zoom)return true;}return false;}
     if(s.type!=='line')return p.x>=s.x&&p.y>=s.y&&p.x<=s.x+s.w&&p.y<=s.y+s.h;
     const [a,b]=ends(s),dx=b.x-a.x,dy=b.y-a.y;
     const t=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/(dx*dx+dy*dy||1)));
@@ -658,6 +671,7 @@ canvas.onpointerdown=e=>{
   const pixel=screen(e);
   if(!rightPan){const i=pageAt(pixel);if(i>=0&&i!==pageIndex){if(!changePage(i,false))return;}}
   const p=world(pixel),index=hit(p);
+  if(tool==='poly'){if(!isTouch)canvas.setPointerCapture(e.pointerId);addPolylinePoint(p);return;}
   if(!isTouch)canvas.setPointerCapture(e.pointerId);
   const g=gesture={id:e.pointerId,pixel,p,index,offset:{...offset},mode:'pending'};
   if(rightPan){
@@ -759,6 +773,7 @@ function remove(){const ids=chosen();if(!ids.length||gesture)return;checkpoint()
 document.addEventListener('keydown',e=>{
   if(e.target.matches('input,textarea')||document.querySelector('dialog[open]'))return;
   if(e.key==='Delete'){e.preventDefault();remove()}
+  if(e.key==='Escape'&&tool==='poly'&&!gesture){e.preventDefault();cancelPolyline();return;}
   if(e.key==='Escape'&&tool==='select'&&!gesture){selectGroup([]);render();}
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='c'&&chosen().length){e.preventDefault();copySelection()}
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='v'&&clipboard.length){e.preventDefault();pasteSelection()}
