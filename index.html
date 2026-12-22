@@ -791,10 +791,7 @@ $('photoDialog').addEventListener('close',stopCamera);
 $('fileChoice').onclick=()=>{$('photoDialog').close();$('imageFile').click()};
 $('cameraChoice').onclick=async()=>{
   const input=$('cameraFile');
-  // Touch devices can launch the native camera directly; desktop browsers use the live preview.
-  if(navigator.maxTouchPoints>0){
-    $('photoDialog').close();input.click();return;
-  }
+  // Always request a live camera stream first, including on phones and tablets.
   stopCamera();const request=cameraRequest;
   try{
     if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia)throw new Error('secure-context-required');
