@@ -2,7 +2,7 @@ name: Build GARANTI Studio APK
 on:
   push:
     paths:
-      - 'android/**'
+      - 'android-webview/**'
       - '.github/workflows/android-apk.yml'
   workflow_dispatch:
 permissions:
@@ -29,11 +29,11 @@ jobs:
         with:
           gradle-version: '8.9'
       - name: Build debug APK
-        run: gradle --no-daemon -p android assembleDebug
+        run: gradle --no-daemon -p android-webview assembleDebug
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: GARANTI-Studio-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: android-webview/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
