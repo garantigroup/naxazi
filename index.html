@@ -590,6 +590,23 @@ function hit(p){
   });
 }
 let dividerEdit=null;
+function dividerBoundaryHit(s,p){
+  const panes=framePanes(s),eps=7/zoom,x=(p.x-s.x)/s.w,y=(p.y-s.y)/s.h;
+  for(const a of panes)for(const b of panes){
+    if(a!==b&&Math.abs(a.right-b.left)<1e-7&&y>=Math.max(a.top,b.top)&&y<=Math.min(a.bottom,b.bottom)&&Math.abs(x-a.right)*s.w<=eps)return {axis:'x',value:a.right};
+    if(a!==b&&Math.abs(a.bottom-b.top)<1e-7&&x>=Math.max(a.left,b.left)&&x<=Math.min(a.right,b.right)&&Math.abs(y-a.bottom)*s.h<=eps)return {axis:'y',value:a.bottom};
+  }
+  return null;
+}
+function moveDividerBoundary(s,base,axis,from,to){
+  const span=axis==='x'?s.w:s.h,delta=(to-from)/span,min=20/span,value=Math.max(min,Math.min(1-min,from+delta));
+  const next=structuredClone(base),edge=axis==='x'?'right':'bottom',opposite=axis==='x'?'left':'top';
+  const lo=Math.max(...base.filter(c=>Math.abs(c[edge]-from)<1e-7).map(c=>c[opposite]));
+  const hi=Math.min(...base.filter(c=>Math.abs(c[opposite]-from)<1e-7).map(c=>c[edge]));
+  const v=Math.max(lo+min,Math.min(hi-min,value));
+  for(const cell of next){if(Math.abs(cell[edge]-from)<1e-7)cell[edge]=v;if(Math.abs(cell[opposite]-from)<1e-7)cell[opposite]=v;}
+  storePanes(s,next);
+}
 function addDivider(s,p,horizontal){
   const panes=framePanes(s),index=paneAt(s,p,panes);
   if(index<0)return;
@@ -714,6 +731,9 @@ canvas.onpointerdown=e=>{
   const dimension=(tool==='select'||['pencil','arrow','doubleArrow'].includes(tool))?dimensionHit(p,tool==='select'):null;
   if(dimension){clearTimeout(g.timer);g.holdCanceled=true;g.mode='dimension';g.dimension=dimension;lastTap=null;return;}
   if(tool==='select'){
+    const frameIndex=(index>=0&&['window','door'].includes(shapes[index]?.type))?index:(['window','door'].includes(shapes[selected]?.type)?selected:-1);
+    const boundary=frameIndex>=0&&!shapes[frameIndex].locked?dividerBoundaryHit(shapes[frameIndex],p):null;
+    if(boundary){selected=frameIndex;selectGroup([frameIndex]);g.mode='dividerMove';g.divider={s:shapes[frameIndex],base:structuredClone(framePanes(shapes[frameIndex])),axis:boundary.axis,from:boundary.value};g.before=JSON.stringify(shapes);g.holdCanceled=true;clearTimeout(g.timer);canvas.style.cursor=boundary.axis==='x'?'ew-resize':'ns-resize';render();return;}
     const handle=resizeHandle(p);if(handle){g.mode='resize';g.original=structuredClone(shapes[selected]);g.before=JSON.stringify(shapes);g.handle=handle;clearTimeout(g.timer);g.holdCanceled=true;return;}
     g.prior=[...group];g.additive=e.shiftKey;
     if(e.shiftKey&&index>=0){lastTap=null;if(group.has(index))group.delete(index);else group.add(index);selectGroup([...group]);g.mode='selectTap';render();return;}
@@ -736,6 +756,7 @@ canvas.onpointermove=e=>{
   if(g.holdTarget!==undefined&&!g.holdCanceled){if(Math.hypot(dx,dy)>g.holdTolerance){clearTimeout(g.timer);g.holdCanceled=true;}else return;}
   if(g.mode==='dimension'){if(Math.hypot(dx,dy)>8)g.mode='ignored';return;}
   if(g.mode==='resize'){resizeObject(g,world(p));render();return;}
+  if(g.mode==='dividerMove'){const q=world(p),coord=g.divider.axis==='x'?q.x:q.y;moveDividerBoundary(g.divider.s,g.divider.base,g.divider.axis,g.divider.from,coord);render();return;}
   if(g.mode==='pencil'){g.tip=pencilNode(world(p));render();return;}
   if(g.mode==='marquee'){g.tip=world(p);const r=rectBetween(g.p,g.tip);const ids=shapes.map((s,i)=>inside({x:s.x,y:s.y},r)&&inside({x:s.x+s.w,y:s.y+s.h},r)?i:-1).filter(i=>i>=0);selectGroup([...new Set([...(g.additive?g.prior:[]),...ids])]);render();return;}
   if(g.mode==='groupMove'){
@@ -762,6 +783,7 @@ function end(e){
   gesture=null;restoreCursor();
   if(g.rightPan){syncVisiblePage();render();return;}
   if(g.mode==='dimension'){openInlineDimension(g.dimension.s,g.dimension.key);render();return;}
+  if(g.mode==='dividerMove'){const changed=JSON.stringify(g.divider.base)!==JSON.stringify(framePanes(g.divider.s));if(changed){checkpoint(g.before);render();persist();}restoreCursor();return;}
   if(g.mode==='hold'){selectGroup([g.target]);if(shapes[g.target]?.type==='line'&&!shapes[g.target].locked)openInlineDimension(shapes[g.target],'sizeMm');else openObject();render();return;}
   if(g.mode==='resize'){past.push(g.before);future=[];persist();render();return;}
   if(['marquee','groupMove','selectTap'].includes(g.mode)){
