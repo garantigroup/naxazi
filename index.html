@@ -45,7 +45,7 @@ header{display:flex!important;align-items:center!important;justify-content:space
 #priceDialog{width:min(760px,96vw);height:min(90dvh,900px);max-height:90dvh;padding:0;overflow:hidden;display:flex;flex-direction:column;box-sizing:border-box}#priceDialog:not([open]){display:none}#priceDialog .price-head{padding:18px 20px 12px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px;flex:0 0 auto}#priceDialog h2{margin:0;font-size:19px}#priceDialog .price-steps{flex:0 0 auto}#priceDialog .price-body{padding:16px 20px;overflow:auto;max-height:none;min-height:0;flex:1 1 auto}#priceDialog .price-foot{flex:0 0 auto;box-sizing:border-box;position:relative;z-index:1}#priceDialog .price-steps{display:flex;gap:6px;padding:12px 20px;background:#f4f7f8;border-bottom:1px solid var(--line)}#priceDialog .price-step{font-size:12px;padding:7px 10px;border-radius:20px;background:#e7ecef;color:#5b6b77}#priceDialog .price-step.active{background:#d9eeee;color:#075858;font-weight:700}#priceDialog .price-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}#priceDialog .price-field{display:grid;gap:5px;font-size:12px;font-weight:650}#priceDialog .price-field input{font-size:15px}#priceDialog .price-table{width:100%;border-collapse:collapse;font-size:13px}#priceDialog .price-table th,#priceDialog .price-table td{padding:9px 7px;border-bottom:1px solid var(--line);text-align:right}#priceDialog .price-table th:first-child,#priceDialog .price-table td:first-child{text-align:left}#priceDialog .price-total{display:flex;justify-content:space-between;gap:12px;padding:10px 0;font-size:14px;border-bottom:1px solid var(--line)}#priceDialog .price-grand{font-size:21px;font-weight:750;color:#075858}#priceDialog .price-foot{padding:12px 20px;display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--line);background:#fff}#priceDialog .price-foot button{padding:9px 14px;border:1px solid var(--line)}#priceDialog .price-foot .primary{border:0}#priceDialog .price-muted{color:#667985;font-size:12px;line-height:1.5}#priceDialog .price-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}#priceDialog .price-card{background:#f3f7f8;border-radius:8px;padding:12px;min-width:0}#priceDialog .price-card b{display:block;font-size:18px;margin-top:4px;overflow-wrap:anywhere}@media(max-width:520px){#priceDialog .price-grid{grid-template-columns:1fr}#priceDialog .price-cards{grid-template-columns:1fr}#priceDialog .price-head{padding:14px}#priceDialog .price-body{padding:13px}#priceDialog .price-foot{padding:10px}#priceDialog .price-table{font-size:11px}#priceDialog .price-table th,#priceDialog .price-table td{padding:7px 4px}}
 </style>
 <header>
-  <div class="brand"><button class="brand-label" id="pdfExportHeader" type="button">PDF ექსპორტი</button><button id="priceCalcButton" type="button">ფასის კალკულაცია</button><button id="projectsButton">პროექტები ▾</button><button id="serverSave" type="button" hidden style="display:none;font-size:11px;max-width:155px;white-space:nowrap" title="სერვერზე შენახვის სტატუსი">შენახვა</button></div>
+  <div class="brand"><button class="brand-label" id="pdfExportHeader" type="button">PDF ექსპორტი</button><button id="priceCalcButton" type="button">ფასის კალკულაცია</button><button id="recognitionButton" type="button">ნახაზის ამოცნობა</button><button id="projectsButton">პროექტები ▾</button><button id="serverSave" type="button" hidden style="display:none;font-size:11px;max-width:155px;white-space:nowrap" title="სერვერზე შენახვის სტატუსი">შენახვა</button></div>
   <span class="paper-mode">GARANTI GROUP · A4 · საცდელი ვერსია</span>
 </header>
 <nav class="toolbar" id="toolbar" aria-label="ხელსაწყოები"></nav>
@@ -65,6 +65,21 @@ header{display:flex!important;align-items:center!important;justify-content:space
 </main>
 <input type="file" id="imageFile" accept="image/png,image/jpeg,image/webp" hidden>
 <input type="file" id="cameraFile" accept="image/*" capture="environment" hidden>
+
+<dialog id="recognitionDialog" aria-labelledby="recognitionTitle">
+ <h2 id="recognitionTitle">ნახაზის ავტომატური ამოცნობა</h2>
+ <p style="line-height:1.55">ატვირთე PDF ან ფოტო. ამოცნობა ჯერ შემოგთავაზებს ჩარჩოსა და ტიხრების მონახაზს; პროექტში დაემატება მხოლოდ დადასტურების შემდეგ.</p>
+ <label>ნახაზის ფაილი<input id="recognitionFile" type="file" accept="application/pdf,image/png,image/jpeg,image/webp" required></label>
+ <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0">
+  <label>სიგანე (მმ)<input id="recognitionWidth" type="number" min="1" max="20000" value="1200"></label>
+  <label>სიმაღლე (მმ)<input id="recognitionHeight" type="number" min="1" max="20000" value="1500"></label>
+ </div>
+ <label>კონსტრუქციის ტიპი<select id="recognitionType"><option value="auto">ავტომატურად ამოცნობა</option><option value="window">ფანჯარა</option><option value="door">კარი</option></select></label>
+ <p id="recognitionStatus" role="status" style="min-height:42px;line-height:1.5"></p>
+ <div id="recognitionPreview" style="background:#f2f6f8;border-radius:8px;padding:8px;display:none"><canvas id="recognitionCanvas" style="width:100%;max-height:260px;object-fit:contain"></canvas><p id="recognitionSummary"></p></div>
+ <footer><button type="button" data-recognition-close>გაუქმება</button><button type="button" id="recognitionAnalyze" class="primary">ამოცნობა</button><button type="button" id="recognitionApply" class="primary" disabled>ნახაზში დამატება</button></footer>
+</dialog>
+
 <dialog id="sectionDialog" aria-labelledby="sectionTitle"><h2 id="sectionTitle">ფანჯრის სექციები</h2><div class="choices" id="sectionChoices"></div><footer><button data-close>გაუქმება</button></footer></dialog>
 <dialog id="noteDialog"><form method="dialog" id="noteForm"><label>ტექსტი<textarea id="noteValue" rows="4" maxlength="500" required></textarea></label><footer><button type="button" data-close>გაუქმება</button><button class="primary">გამოყენება</button></footer></form></dialog>
 <dialog id="photoDialog"><h2>ფოტოს დამატება</h2><div class="choices"><button id="cameraChoice">კამერით გადაღება</button><button id="fileChoice">მოწყობილობიდან არჩევა</button></div><video id="live" playsinline muted autoplay hidden></video><p id="cameraStatus" role="status"></p><footer><button data-close>დახურვა</button><button class="primary" id="shutter" hidden>გადაღება</button></footer></dialog>
@@ -1406,4 +1421,5 @@ $('projectBackupFile').onchange=async e=>{
 new ResizeObserver(render).observe(canvas);
 fit();
 </script>
+<script src="recognition.js"></script>
 </html>
