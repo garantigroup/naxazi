@@ -33,7 +33,6 @@ public class MainActivity extends ComponentActivity {
     private WebChromeClient.CustomViewCallback fullscreenCallback;
     private FrameLayout root;
     private PermissionRequest pendingPermission;
-    private boolean loginOpen;
     private final Map<String,Transfer> transfers=new HashMap<>();
     private ActivityResultLauncher<Intent> pick;
     private ActivityResultLauncher<String> cameraPermission;
@@ -64,17 +63,6 @@ public class MainActivity extends ComponentActivity {
         CookieManager.getInstance().setAcceptCookie(true);CookieManager.getInstance().setAcceptThirdPartyCookies(web,false);
         web.setWebViewClient(new WebViewClient(){
             @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){return !allowed(r.getUrl());}
-            @Override public void onReceivedHttpAuthRequest(WebView v,HttpAuthHandler handler,String host,String realm){
-                if(!"naxazi.sulikoananidze999.workers.dev".equals(host)||loginOpen){handler.cancel();return;}
-                loginOpen=true;
-                LinearLayout box=new LinearLayout(MainActivity.this);box.setOrientation(LinearLayout.VERTICAL);box.setPadding(32,16,32,8);
-                EditText user=new EditText(MainActivity.this);user.setSingleLine();user.setText("garanti");user.setHint("მომხმარებელი");box.addView(user);
-                EditText pass=new EditText(MainActivity.this);pass.setSingleLine();pass.setHint("პაროლი");pass.setInputType(129);box.addView(pass);
-                AlertDialog dialog=new AlertDialog.Builder(MainActivity.this).setTitle("GARANTI Studio — შესვლა").setView(box)
-                    .setPositiveButton("შესვლა",(d,w)->{loginOpen=false;handler.proceed(user.getText().toString(),pass.getText().toString());})
-                    .setNegativeButton("გაუქმება",(d,w)->{loginOpen=false;handler.cancel();}).create();
-                dialog.setOnCancelListener(d->{loginOpen=false;handler.cancel();});dialog.show();pass.requestFocus();
-            }
             @Override public void onPageFinished(WebView v,String url){if(allowed(Uri.parse(url)))installDownloadBridge();}
             @Override public void onReceivedError(WebView v,WebResourceRequest req,WebResourceError error){
                 if(req.isForMainFrame())new AlertDialog.Builder(MainActivity.this).setTitle("კავშირი ვერ დამყარდა").setMessage("შეამოწმე ინტერნეტი და სცადე ხელახლა.").setPositiveButton("განახლება",(d,w)->web.loadUrl(HOME)).setNegativeButton("დახურვა",null).show();
