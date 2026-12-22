@@ -40,9 +40,12 @@ header{display:flex!important;align-items:center!important;justify-content:space
 #selectionActions[hidden]{display:none}#selectionActions button{flex:0 0 36px;width:36px;height:36px;display:grid;place-items:center;padding:0;border:0;border-radius:6px;color:#203041;background:#fff}
 #selectionActions button:hover,#selectionActions button:focus-visible{background:#e6f2f2;color:#075858}#selectionActions button:disabled{opacity:.32;cursor:default}#selectionActions button[hidden]{display:none}#selectionActions button.active{background:#e0efed;color:#075858}#selectionActions button[data-action="delete"]{color:#b33131}#selectionActions button[data-action="delete"]:hover{background:#fff0f0}#selectionActions svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 @media(pointer:coarse){#selectionActions button{flex-basis:44px;width:44px;height:44px}}
+
+#priceCalcButton{background:#075858;color:#fff;border:0;border-radius:7px;padding:8px 13px;font-weight:650;white-space:nowrap}#priceCalcButton:hover{background:#064747}
+#priceDialog{width:min(760px,96vw);max-height:90dvh;padding:0;overflow:hidden}#priceDialog .price-head{padding:18px 20px 12px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px}#priceDialog h2{margin:0;font-size:19px}#priceDialog .price-body{padding:16px 20px;overflow:auto;max-height:calc(90dvh - 145px)}#priceDialog .price-steps{display:flex;gap:6px;padding:12px 20px;background:#f4f7f8;border-bottom:1px solid var(--line)}#priceDialog .price-step{font-size:12px;padding:7px 10px;border-radius:20px;background:#e7ecef;color:#5b6b77}#priceDialog .price-step.active{background:#d9eeee;color:#075858;font-weight:700}#priceDialog .price-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}#priceDialog .price-field{display:grid;gap:5px;font-size:12px;font-weight:650}#priceDialog .price-field input{font-size:15px}#priceDialog .price-table{width:100%;border-collapse:collapse;font-size:13px}#priceDialog .price-table th,#priceDialog .price-table td{padding:9px 7px;border-bottom:1px solid var(--line);text-align:right}#priceDialog .price-table th:first-child,#priceDialog .price-table td:first-child{text-align:left}#priceDialog .price-total{display:flex;justify-content:space-between;gap:12px;padding:10px 0;font-size:14px;border-bottom:1px solid var(--line)}#priceDialog .price-grand{font-size:21px;font-weight:750;color:#075858}#priceDialog .price-foot{padding:12px 20px;display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--line);background:#fff}#priceDialog .price-foot button{padding:9px 14px;border:1px solid var(--line)}#priceDialog .price-foot .primary{border:0}#priceDialog .price-muted{color:#667985;font-size:12px;line-height:1.5}#priceDialog .price-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}#priceDialog .price-card{background:#f3f7f8;border-radius:8px;padding:12px;min-width:0}#priceDialog .price-card b{display:block;font-size:18px;margin-top:4px;overflow-wrap:anywhere}@media(max-width:520px){#priceDialog .price-grid{grid-template-columns:1fr}#priceDialog .price-cards{grid-template-columns:1fr}#priceDialog .price-head{padding:14px}#priceDialog .price-body{padding:13px}#priceDialog .price-foot{padding:10px}#priceDialog .price-table{font-size:11px}#priceDialog .price-table th,#priceDialog .price-table td{padding:7px 4px}}
 </style>
 <header>
-  <div class="brand"><button class="brand-label" id="pdfExportHeader" type="button">PDF ექსპორტი</button><button id="projectsButton">პროექტები ▾</button><button id="serverSave" type="button" hidden style="display:none;font-size:11px;max-width:155px;white-space:nowrap" title="სერვერზე შენახვის სტატუსი">შენახვა</button></div>
+  <div class="brand"><button class="brand-label" id="pdfExportHeader" type="button">PDF ექსპორტი</button><button id="priceCalcButton" type="button">ფასის კალკულაცია</button><button id="projectsButton">პროექტები ▾</button><button id="serverSave" type="button" hidden style="display:none;font-size:11px;max-width:155px;white-space:nowrap" title="სერვერზე შენახვის სტატუსი">შენახვა</button></div>
   <span class="paper-mode">GARANTI GROUP · A4 · საცდელი ვერსია</span>
 </header>
 <nav class="toolbar" id="toolbar" aria-label="ხელსაწყოები"></nav>
@@ -78,6 +81,8 @@ header{display:flex!important;align-items:center!important;justify-content:space
     <div id="openings"></div><footer><button type="button" id="cancel">გაუქმება</button><button class="primary">გამოყენება</button></footer>
   </form>
 </dialog>
+
+<dialog id="priceDialog" aria-labelledby="priceTitle"><div class="price-head"><h2 id="priceTitle">პროექტის ფასის კალკულაცია</h2><button type="button" id="priceClose" aria-label="დახურვა">✕</button></div><div class="price-steps" id="priceSteps"></div><div class="price-body" id="priceBody"></div><footer class="price-foot"><button type="button" id="priceBack">უკან</button><span class="price-muted" id="priceProjectName"></span><button type="button" class="primary" id="priceNext">შემდეგი</button></footer></dialog>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
@@ -146,6 +151,78 @@ button('remove','მონიშნულის წაშლა',remove);
 $('toolbar').append(Object.assign(document.createElement('span'),{className:'spacer'}));
 button('undo','გაუქმება',()=>history(false));
 button('redo','გამეორება',()=>history(true));
+
+const PRICE_DEFAULTS={profilePerM:0,glassPerM2:0,hardwarePerUnit:0,fabricationPerM2:0,installationPerM2:0,shutterPerM2:0,motorPerUnit:0,delivery:0,discountPct:0,extra:0};
+let priceStep=0,priceSnapshot=[];
+const priceLabels={profilePerM:'პროფილი · ₾ / გრძ.მ',glassPerM2:'მინა · ₾ / მ²',hardwarePerUnit:'ფურნიტურა · ₾ / კონსტრუქცია',fabricationPerM2:'დამზადება · ₾ / მ²',installationPerM2:'მონტაჟი · ₾ / მ²',shutterPerM2:'ჟალუზის მასალა · ₾ / მ²',motorPerUnit:'ძრავა · ₾ / ცალი',delivery:'ტრანსპორტირება · ₾',discountPct:'ფასდაკლება · %',extra:'სხვა ხარჯი · ₾'};
+function priceReadProject(){
+ const rows=[];
+ (pages||[shapes]).forEach((page,pi)=>(page||[]).forEach((s,si)=>{
+  if(!dimensionedTypes.includes(s.type))return;
+  const width=Number(s.widthMm)||Math.round((Number(s.w)||0)*2*unit),height=Number(s.heightMm)||Math.round((Number(s.h)||0)*2*unit);
+  if(width<=0||height<=0)return;
+  const area=width*height/1e6;
+  let profile=0,glass=0,dividerCount=0,paneCount=1;
+  if(s.type==='rollerShutter'){profile=0;glass=0;}
+  else{
+   const panes=framePanes(s);paneCount=panes.length;
+   // Outer perimeter plus every internal shared edge, counted once.
+   profile=2*(width+height)/1000;
+   for(let a=0;a<panes.length;a++)for(let b=a+1;b<panes.length;b++){
+    const A=panes[a],B=panes[b],eps=1e-6;
+    if(Math.abs(A.right-B.left)<eps||Math.abs(B.right-A.left)<eps){
+      const overlap=Math.max(0,Math.min(A.bottom,B.bottom)-Math.max(A.top,B.top));
+      if(overlap>eps){profile+=overlap*height/1000;dividerCount++;}}
+    if(Math.abs(A.bottom-B.top)<eps||Math.abs(B.bottom-A.top)<eps){
+      const overlap=Math.max(0,Math.min(A.right,B.right)-Math.max(A.left,B.left));
+      if(overlap>eps){profile+=overlap*width/1000;dividerCount++;}}
+   }
+   glass=area;
+  }
+  rows.push({key:pi+'-'+si,page:pi+1,type:s.type==='window'?'ფანჯარა':s.type==='door'?'კარი':'ჟალუზი',width,height,area,profile,paneCount,dividerCount});
+ }));
+ return rows;
+}
+function priceMoney(n){return (Number(n)||0).toLocaleString('ka-GE',{minimumFractionDigits:2,maximumFractionDigits:2})+' ₾'}
+function priceCalculate(){
+ const t={...PRICE_DEFAULTS,...(current?.pricing||{})},rows=priceSnapshot;
+ let profile=0,glass=0,hardware=0,fabrication=0,installation=0,shutter=0,motor=0;
+ rows.forEach(r=>{if(r.type==='ჟალუზი'){shutter+=r.area*t.shutterPerM2;motor+=t.motorPerUnit;}else{profile+=r.profile*t.profilePerM;glass+=r.area*t.glassPerM2;hardware+=t.hardwarePerUnit;}fabrication+=r.area*t.fabricationPerM2;installation+=r.area*t.installationPerM2;});
+ const subtotal=profile+glass+hardware+fabrication+installation+shutter+motor+(Number(t.delivery)||0)+(Number(t.extra)||0);
+ const discount=subtotal*Math.max(0,Math.min(100,Number(t.discountPct)||0))/100;
+ return {profile,glass,hardware,fabrication,installation,shutter,motor,delivery:Number(t.delivery)||0,extra:Number(t.extra)||0,subtotal,discount,total:subtotal-discount,area:rows.reduce((a,r)=>a+r.area,0)};
+}
+function priceSetTariff(key,value){current.pricing={...PRICE_DEFAULTS,...(current.pricing||{}),[key]:Math.max(0,Number(value)||0)};priceRender();}
+function priceRender(){
+ const steps=['ნახაზის ანალიზი','ტარიფები','შედეგი'];$('priceSteps').replaceChildren();
+ steps.forEach((name,i)=>{const b=document.createElement('span');b.className='price-step'+(i===priceStep?' active':'');b.textContent=(i+1)+'. '+name;$('priceSteps').append(b)});
+ $('priceProjectName').textContent=current?.name||'';
+ $('priceBack').disabled=priceStep===0;$('priceNext').textContent=priceStep===2?'დასრულება':priceStep===1?'შედეგის ნახვა':'ტარიფების შეყვანა';
+ const rows=priceSnapshot,body=$('priceBody');
+ if(priceStep===0){
+  const count={ფანჯარა:0,კარი:0,ჟალუზი:0};rows.forEach(r=>count[r.type]++);
+  body.innerHTML='<p class="price-muted">პროგრამამ წაიკითხა გახსნილი პროექტის ყველა ფურცლის ზომები. ეს მონაცემები ნახაზს არ ცვლის.</p><div class="price-cards"><div class="price-card">ფანჯრები<b>'+count['ფანჯარა']+'</b></div><div class="price-card">კარები<b>'+count['კარი']+'</b></div><div class="price-card">ჟალუზები<b>'+count['ჟალუზი']+'</b></div></div><div class="price-total"><span>კონსტრუქციების რაოდენობა</span><b>'+rows.length+'</b></div><div class="price-total"><span>ჯამური ფართობი</span><b>'+priceCalculate().area.toFixed(3)+' მ²</b></div><table class="price-table"><thead><tr><th>ტიპი / ფურცელი</th><th>ზომა</th><th>ფართობი</th><th>სექცია</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+r.type+' · '+r.page+'</td><td>'+r.width+' × '+r.height+' მმ</td><td>'+r.area.toFixed(3)+'</td><td>'+r.paneCount+'</td></tr>').join('')+'</tbody></table>'+(rows.length?'':'<p>ნახაზში ჯერ არ არის ზომიანი ფანჯარა, კარი ან ჟალუზი.</p>');
+ }else if(priceStep===1){
+  body.innerHTML='<p class="price-muted">შეავსე შენი მიმდინარე ტარიფები ლარში. ნულოვანი ან ცარიელი მნიშვნელობა ხარჯს არ დაამატებს. პროფილის რაოდენობა ითვლება გარე პერიმეტრითა და შიდა ტიხრებით.</p><div class="price-grid">'+Object.entries(priceLabels).map(([key,label])=>'<label class="price-field">'+label+'<input type="number" min="0" step="0.01" inputmode="decimal" data-price="'+key+'" value="'+(Number((current.pricing||{})[key]??PRICE_DEFAULTS[key])||0)+'"></label>').join('')+'</div><p class="price-muted">შენიშვნა: მინის ფართობი ამ ვერსიაში კონსტრუქციის მთლიან ფართობს უდრის; ღიობებისა და მინის ტიპების სპეციფიკური გამოკლება ჯერ არ ხდება.</p>';
+  body.querySelectorAll('[data-price]').forEach(input=>input.addEventListener('input',()=>{const key=input.dataset.price;current.pricing={...PRICE_DEFAULTS,...(current.pricing||{}),[key]:Math.max(0,Number(input.value)||0)};}));
+ }else{
+  const c=priceCalculate(),lines=[['პროფილი',c.profile],['მინა',c.glass],['ფურნიტურა',c.hardware],['ჟალუზის მასალა',c.shutter],['ძრავები',c.motor],['დამზადება',c.fabrication],['მონტაჟი',c.installation],['ტრანსპორტირება',c.delivery],['სხვა ხარჯი',c.extra]];
+  body.innerHTML='<div class="price-total"><span>თვითღირებულება / ფასდაკლებამდე</span><b>'+priceMoney(c.subtotal)+'</b></div>'+lines.map(([n,v])=>'<div class="price-total"><span>'+n+'</span><b>'+priceMoney(v)+'</b></div>').join('')+'<div class="price-total"><span>ფასდაკლება</span><b>− '+priceMoney(c.discount)+'</b></div><div class="price-total price-grand"><span>საბოლოო ფასი</span><b>'+priceMoney(c.total)+'</b></div><p class="price-muted">გაანგარიშება ავტომატურად განახლდება ნახაზის ზომებისა და შენ მიერ მითითებული ტარიფების მიხედვით, როცა კალკულაციას ხელახლა გახსნი.</p>';
+ }
+}
+$('priceCalcButton').onclick=async()=>{
+ if(!current){notify('ჯერ გახსენი კონკრეტული პროექტი');return;}
+ if(!await persist())return;
+ priceSnapshot=priceReadProject();priceStep=0;priceRender();$('priceDialog').showModal();
+};
+$('priceClose').onclick=()=>$('priceDialog').close();
+$('priceBack').onclick=()=>{if(priceStep>0){priceStep--;priceRender();}};
+$('priceNext').onclick=async()=>{
+ if(priceStep===0){priceStep=1;priceRender();return;}
+ if(priceStep===1){await persist();priceStep=2;priceRender();return;}
+ await persist();$('priceDialog').close();notify('ფასის კალკულაცია შენახულია პროექტში');
+};
+
 const pdfChoice=document.createElement('dialog');pdfChoice.innerHTML='<h2>PDF</h2><p>აირჩიე, როგორ გინდა PDF-ის გაზიარება.</p><div class="choices"><button id="pdfDownload" class="primary" type="button">ჩამოტვირთვა</button><button id="pdfWhatsApp" type="button">WhatsApp-ზე გაგზავნა</button></div><footer><button id="pdfCancel" type="button">გაუქმება</button></footer>';document.body.append(pdfChoice);
 $('pdfExportHeader').onclick=()=>pdfChoice.showModal();
 $('pdfCancel').onclick=()=>pdfChoice.close();$('pdfDownload').onclick=()=>{pdfChoice.close();exportPdf('download')};$('pdfWhatsApp').onclick=()=>{pdfChoice.close();exportPdf('whatsapp')};
@@ -980,7 +1057,7 @@ async function persist(){
 function applyRemoteProject(record){
   if(!current||current.id!==record.id)return;
   closeInlineDimension();
-  current={id:record.id,name:record.name};
+  current={id:record.id,name:record.name,pricing:record.pricing||{}};
   pages=Array.isArray(record.pages)&&record.pages.length?record.pages:[record.shapes||[]];
   pageIndex=Math.max(0,Math.min(record.pageIndex||0,pages.length-1));shapes=pages[pageIndex];
   contacts.forEach((id,i)=>$(id).value=record.fields?.[i]||'');
@@ -990,7 +1067,7 @@ function applyRemoteProject(record){
 }
 function activate(record){
   closeInlineDimension();
-  current={id:record.id,name:record.name};pages=Array.isArray(record.pages)&&record.pages.length?record.pages:[record.shapes||[]];pageIndex=Math.max(0,Math.min(record.pageIndex||0,pages.length-1));shapes=pages[pageIndex];pageLabel();
+  current={id:record.id,name:record.name,pricing:record.pricing||{}};pages=Array.isArray(record.pages)&&record.pages.length?record.pages:[record.shapes||[]];pageIndex=Math.max(0,Math.min(record.pageIndex||0,pages.length-1));shapes=pages[pageIndex];pageLabel();
   contacts.forEach((id,i)=>$(id).value=record.fields?.[i]||'');if(!$('orderNo').value)$('orderNo').value=record.name;
   past=[];future=[];selectGroup([]);clipboard=[];setTool('select');lastTap=null;fit();
   $('projectsButton').textContent='პროექტები ▾ · '+record.name;
