@@ -609,8 +609,10 @@ function addDivider(s,p,horizontal){
   $('dividerDimensionHint').textContent='სექციის ზომა: '+(Math.round(total*cell[end])-Math.round(total*cell[start]))+' მმ. მიუთითე ტიხრამდე ზუსტი მანძილი.';
   $('dividerDimensionValue').max=String(Math.max(1,Math.round(total*cell[end])-Math.round(total*cell[start])-1));
   $('dividerDimensionValue').value=String(current);
+  $('dividerDimensionValue').setCustomValidity('');
   $('dividerDimensionDialog').showModal();
 }
+$('dividerDimensionValue').oninput=()=>$('dividerDimensionValue').setCustomValidity('');
 $('dividerDimensionCancel').onclick=()=>{$('dividerDimensionDialog').close();dividerEdit=null;};
 $('dividerDimensionForm').onsubmit=e=>{
   e.preventDefault();
