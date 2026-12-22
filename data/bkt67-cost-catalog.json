@@ -1,0 +1,1060 @@
+{
+  "schema": "bkt67-cost-catalog-v1",
+  "profileSystem": "BKT 67",
+  "currency": "USD",
+  "sourceRows": 104,
+  "overheadPct": 10,
+  "profitPct": 35,
+  "vatIncludedServiceRows": [
+    91,
+    92,
+    93,
+    94,
+    95,
+    96,
+    97,
+    98
+  ],
+  "items": [
+    {
+      "id": 1,
+      "name": "ჩარჩო WDT.67.F0015 - 1,6მმ",
+      "unit": "მეტრი",
+      "unitPrice": 11.02,
+      "kgPerM": 1.45,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 2,
+      "name": "თოლია ტიხარი WDT.67.M0009 (5,5 მეტრი)",
+      "unit": "მეტრი",
+      "unitPrice": 18.16,
+      "kgPerM": 2.39,
+      "stockLengthM": 5.5,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 3,
+      "name": "თოლია ტიხარი WDT.67.M0009 (6 მეტრი)",
+      "unit": "მეტრი",
+      "unitPrice": 18.16,
+      "kgPerM": 2.39,
+      "stockLengthM": 6,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 4,
+      "name": "თოლია ტიხარი WDT.67.M0009 (6,5 მეტრი)",
+      "unit": "მეტრი",
+      "unitPrice": 18.16,
+      "kgPerM": 2.39,
+      "stockLengthM": 6.5,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 5,
+      "name": "ტიხარი WDT.67.M0017 - 1,6მმ",
+      "unit": "მეტრი",
+      "unitPrice": 12.16,
+      "kgPerM": 1.6,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 6,
+      "name": "ორთა PVC WDT.67.A0002",
+      "unit": "მეტრი",
+      "unitPrice": 9.48,
+      "kgPerM": 1.248,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 7,
+      "name": "ორთა WDT.67.A0001",
+      "unit": "მეტრი",
+      "unitPrice": 9.62,
+      "kgPerM": 1.266,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 8,
+      "name": "ფანჯრის ფრთა PVC WDT.67.V0020 - 1,6მმ",
+      "unit": "მეტრი",
+      "unitPrice": 12.16,
+      "kgPerM": 1.6,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 9,
+      "name": "კარის ფრთა PVC WDT.67.V0021 - 1,6მმ",
+      "unit": "მეტრი",
+      "unitPrice": 14.06,
+      "kgPerM": 1.85,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 10,
+      "name": "კარის ფრთა WDT.67.V0005",
+      "unit": "მეტრი",
+      "unitPrice": 14.47,
+      "kgPerM": 1.904,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 11,
+      "name": "კარის ფრთა გ.გ. WDT.67.V0009",
+      "unit": "მეტრი",
+      "unitPrice": 14.95,
+      "kgPerM": 1.967,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 12,
+      "name": "შტაპიკი 23მმ - მინაპაკ - 24მმ WDT.67.G0015",
+      "unit": "მეტრი",
+      "unitPrice": 2.17,
+      "kgPerM": 0.285,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 13,
+      "name": "შტაპიკი 15mm - 32mm WDT.67.G0016",
+      "unit": "მეტრი",
+      "unitPrice": 2.09,
+      "kgPerM": 0.275,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 14,
+      "name": "შტაპიკი 5mm - 42mm WDT.67.G0011",
+      "unit": "მეტრი",
+      "unitPrice": 1.75,
+      "kgPerM": 0.23,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 15,
+      "name": "ჩარჩოს გარე გაღების ადაპტერი WDT.67.A0013",
+      "unit": "მეტრი",
+      "unitPrice": 8.59,
+      "kgPerM": 1.13,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 16,
+      "name": "მართკუთხა შემაერთებელი WDT.67.A0007",
+      "unit": "მეტრი",
+      "unitPrice": 13.36,
+      "kgPerM": 1.758,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 17,
+      "name": "თერმოხიდის მილის შემაერთებელი WDT.67.A0006",
+      "unit": "მეტრი",
+      "unitPrice": 11.99,
+      "kgPerM": 1.577,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 18,
+      "name": "დაბალი ზღურბლი WDT.67.P0004",
+      "unit": "მეტრი",
+      "unitPrice": 8.89,
+      "kgPerM": 1.17,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 19,
+      "name": "დაბალი ზღურბლის ფრთის ადაპტერი WDT.67.A0014",
+      "unit": "მეტრი",
+      "unitPrice": 1.07,
+      "kgPerM": 0.141,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 20,
+      "name": "არმირების პროფილი WDT.67.A0009",
+      "unit": "მეტრი",
+      "unitPrice": 16.8,
+      "kgPerM": 2.21,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 21,
+      "name": "ჩარჩოს შიდა კუთხე CLX.03.W0280.L18",
+      "unit": "ცალი",
+      "unitPrice": 1,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 22,
+      "name": "ჩარჩოს გარე კუთხე CLX.03.W0280.L9",
+      "unit": "ცალი",
+      "unitPrice": 0.65,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 23,
+      "name": "ფრთის შიდა კუთხე PVC CLX.03.W0200.L25,6",
+      "unit": "ცალი",
+      "unitPrice": 1.2,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 24,
+      "name": "ფრთის გარე კუთხე PVC CLX.03.W0240.L5",
+      "unit": "ცალი",
+      "unitPrice": 0.55,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 25,
+      "name": "კარის შიდა კუთხე PVC CLX.03.W0340.L25,6",
+      "unit": "ცალი",
+      "unitPrice": 1.7,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 26,
+      "name": "კარის გარე კუთხე PVC CLX.03.W0400.L5",
+      "unit": "ცალი",
+      "unitPrice": 0.6,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 27,
+      "name": "კარის შიდა კუთხე CLX.03.W0440.L25,8",
+      "unit": "ცალი",
+      "unitPrice": 1.9,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 28,
+      "name": "კარის გარე კუთხე CLX.03.W0440.L5",
+      "unit": "ცალი",
+      "unitPrice": 0.6,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 29,
+      "name": "კარის შიდა კუთხე მძიმე CLX.03.W0440.L18,4",
+      "unit": "ცალი",
+      "unitPrice": 1.9,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 30,
+      "name": "კარის გარე კუთხე მძიმე CLX.03.W0440.L5",
+      "unit": "ცალი",
+      "unitPrice": 0.6,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 31,
+      "name": "ტიხრის საფენი WDT.67.Z0028",
+      "unit": "ცალი",
+      "unitPrice": 0.25,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 32,
+      "name": "ადაპტერის თავსახური CCEP0013 A/B",
+      "unit": "ცალი",
+      "unitPrice": 2.11,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 33,
+      "name": "EPDM001 2mm მინის რეზინა (500მ)",
+      "unit": "მეტრი",
+      "unitPrice": 0.14,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 34,
+      "name": "EPDM002 4mm მინის რეზინა (250მ)",
+      "unit": "მეტრი",
+      "unitPrice": 0.27,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 35,
+      "name": "EPDM003 4mm სამონტაჟო რეზინა (270მ)",
+      "unit": "მეტრი",
+      "unitPrice": 0.25,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 36,
+      "name": "EPDM004 6mm სამონტაჟო რეზინა (185მ)",
+      "unit": "მეტრი",
+      "unitPrice": 0.37,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 37,
+      "name": "EPDM005 8mm სამონტაჟო რეზინა (170მ)",
+      "unit": "მეტრი",
+      "unitPrice": 0.4,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 38,
+      "name": "ფრთის შიდა რეზინა EPDM0057 (250მ)",
+      "unit": "მეტრი",
+      "unitPrice": 0.27,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 39,
+      "name": "ფრთის შუა რეზინა EPDM041 (105მ) WDT67",
+      "unit": "მეტრი",
+      "unitPrice": 0.65,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 40,
+      "name": "შუა რეზინის კუთხე EPDC0041 BKT67",
+      "unit": "ცალი",
+      "unitPrice": 1.15,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 41,
+      "name": "კარის ქვედა დეკორატიული რეზინა EPDM5403",
+      "unit": "მეტრი",
+      "unitPrice": 0.32,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 42,
+      "name": "კუთხის წებო",
+      "unit": "კგ",
+      "unitPrice": 10,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 43,
+      "name": "ROTO შუა ანჯამის კომპლექტი",
+      "unit": "კომპლექტი",
+      "unitPrice": 14.4,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 44,
+      "name": "ROTO შუა ანჯამა",
+      "unit": "კომპლექტი",
+      "unitPrice": 3.32,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 45,
+      "name": "ROTO კარის კომპლექტი ცილინდრის საკეტით Euro",
+      "unit": "კომპლექტი",
+      "unitPrice": 95,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 46,
+      "name": "ROTO კარის კომპლექტი ცილინდრის საკეტით + რედუქტორი Euro 2.0მ",
+      "unit": "კომპლექტი",
+      "unitPrice": 110,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 47,
+      "name": "ROTO კარის კომპლექტი ცილინდრის საკეტით ალუმინის ღარი",
+      "unit": "კომპლექტი",
+      "unitPrice": 120,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 48,
+      "name": "ROTO კარის კომპლექტი მაღალი ვარიანტი Euro",
+      "unit": "კომპლექტი",
+      "unitPrice": 70,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 49,
+      "name": "ROTO კარის კომპლექტი მაღალი ვარიანტი ალუმინის ღარი",
+      "unit": "კომპლექტი",
+      "unitPrice": 80,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 50,
+      "name": "ROTO კარის კომპლექტი F.V.",
+      "unit": "კომპლექტი",
+      "unitPrice": 30,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 51,
+      "name": "ROTO კარის tilt-turn",
+      "unit": "კომპლექტი",
+      "unitPrice": 42,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 52,
+      "name": "ROTO კარის tilt",
+      "unit": "კომპლექტი",
+      "unitPrice": 60,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 53,
+      "name": "ROTO ორფრთიანი კარის ცილინდრის Euro",
+      "unit": "კომპლექტი",
+      "unitPrice": 120,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 54,
+      "name": "ROTO ორფრთიანი კარის ცილინდრის ალუმინის ღარი",
+      "unit": "კომპლექტი",
+      "unitPrice": 140,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 55,
+      "name": "ROTO ორფრთიანი კარის მაღალი Euro",
+      "unit": "კომპლექტი",
+      "unitPrice": 110,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 56,
+      "name": "ROTO ორფრთიანი კარის მაღალი ალუმინის ღარი",
+      "unit": "კომპლექტი",
+      "unitPrice": 140,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 57,
+      "name": "ROTO ორფრთიანი კარის F.V.",
+      "unit": "კომპლექტი",
+      "unitPrice": 50,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 58,
+      "name": "ROTO ორფრთიანი კარის tilt-turn",
+      "unit": "კომპლექტი",
+      "unitPrice": 60,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 59,
+      "name": "ROTO ფანჯრის დაბალი კომპლექტი ≤140სმ",
+      "unit": "კომპლექტი",
+      "unitPrice": 15,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 60,
+      "name": "ROTO ფანჯრის მაღალი კომპლექტი ≥140სმ",
+      "unit": "კომპლექტი",
+      "unitPrice": 27,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 61,
+      "name": "ROTO tilt-turn დაბალი ≤150სმ",
+      "unit": "კომპლექტი",
+      "unitPrice": 30,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 62,
+      "name": "ROTO tilt-turn მაღალი ≥150სმ",
+      "unit": "კომპლექტი",
+      "unitPrice": 38,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 63,
+      "name": "ROTO ორფრთიანი ფანჯარა დაბალი ≤160სმ",
+      "unit": "კომპლექტი",
+      "unitPrice": 42,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 64,
+      "name": "ROTO ორფრთიანი ფანჯარა მაღალი ≥160სმ",
+      "unit": "კომპლექტი",
+      "unitPrice": 47,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 65,
+      "name": "ROTO ორფრთიანი tilt-turn დაბალი ≤160სმ",
+      "unit": "კომპლექტი",
+      "unitPrice": 57,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 66,
+      "name": "ROTO ორფრთიანი tilt-turn მაღალი ≥160სმ",
+      "unit": "კომპლექტი",
+      "unitPrice": 63,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 67,
+      "name": "ROTO ზედა დაკიდება",
+      "unit": "კომპლექტი",
+      "unitPrice": 25,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 68,
+      "name": "ROTO გაღება/მოხსნა",
+      "unit": "კომპლექტი",
+      "unitPrice": 20,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 69,
+      "name": "DORMA Swiss",
+      "unit": "კომპლექტი",
+      "unitPrice": 120,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 70,
+      "name": "DORMA ტუმბოს კომპლექტი",
+      "unit": "კომპლექტი",
+      "unitPrice": 220,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 71,
+      "name": "DORMA პანიკა",
+      "unit": "კომპლექტი",
+      "unitPrice": 150,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 72,
+      "name": "DORMA პანიკა + გარე საკეტი",
+      "unit": "კომპლექტი",
+      "unitPrice": 170,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 73,
+      "name": "H სახელური 400მმ",
+      "unit": "ცალი",
+      "unitPrice": 18,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 74,
+      "name": "H სახელური 600მმ",
+      "unit": "ცალი",
+      "unitPrice": 21,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 75,
+      "name": "H სახელური 1200მმ",
+      "unit": "ცალი",
+      "unitPrice": 55,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 76,
+      "name": "ROTO კარის მაღალი Euro როლიკით, სახელურის გარეშე",
+      "unit": "კომპლექტი",
+      "unitPrice": 60,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 77,
+      "name": "FAPIM ანჯამების კომპლექტი 4 ცალი",
+      "unit": "კომპლექტი",
+      "unitPrice": 80,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 78,
+      "name": "FAPIM სახელური",
+      "unit": "ცალი",
+      "unitPrice": 25,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 79,
+      "name": "FAPIM ცილინდრის საკეტი + ცილინდრი",
+      "unit": "კომპლექტი",
+      "unitPrice": 10,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 80,
+      "name": "FAPIM საპასუხო ნაწილი",
+      "unit": "ცალი",
+      "unitPrice": 5,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 81,
+      "name": "მინის პაკეტი 4+24+4 ნედლი",
+      "unit": "მ²",
+      "unitPrice": 18,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 82,
+      "name": "მინის პაკეტი 6+20+6 ნედლი",
+      "unit": "მ²",
+      "unitPrice": 30,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 83,
+      "name": "მქრქალი მინის პაკეტი 4+24+4",
+      "unit": "მ²",
+      "unitPrice": 27,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 84,
+      "name": "ბულდექსი 7.5x100",
+      "unit": "ცალი",
+      "unitPrice": 0.12,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 85,
+      "name": "სამონტაჟო ფირფიტა",
+      "unit": "მეტრი",
+      "unitPrice": 0.5,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 86,
+      "name": "ტიხრის საფენის ხრახნი",
+      "unit": "ცალი",
+      "unitPrice": 0.02,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 87,
+      "name": "მექანიზმის ხრახნი",
+      "unit": "ცალი",
+      "unitPrice": 0.02,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 88,
+      "name": "სქელი ფართო ფირფიტა 5*25",
+      "unit": "ცალი",
+      "unitPrice": 0.02,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 89,
+      "name": "კომბინირებული ფირფიტა 28",
+      "unit": "ცალი",
+      "unitPrice": 0.15,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 90,
+      "name": "DENBRAVEN ქაფი 750გ",
+      "unit": "ცალი",
+      "unitPrice": 7,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 91,
+      "name": "აწყობა 1.2$ დღგ-ით",
+      "unit": "მეტრი",
+      "unitPrice": 1.84,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 92,
+      "name": "ტრაპეციების აწყობა 2.4$ დღგ-ით",
+      "unit": "მეტრი",
+      "unitPrice": 3.68,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 93,
+      "name": "ტუმბოს აწყობა 10$ დღგ-ით",
+      "unit": "ცალი",
+      "unitPrice": 15.34,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 94,
+      "name": "მონტაჟი 5$ დღგ-ით",
+      "unit": "მ²",
+      "unitPrice": 7.67,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 95,
+      "name": "მონტაჟი 6მმ მინით 1$ დღგ-ით",
+      "unit": "მ²",
+      "unitPrice": 1.53,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 96,
+      "name": "ტუმბოს მონტაჟი 30$ დღგ-ით",
+      "unit": "ცალი",
+      "unitPrice": 46.02,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 97,
+      "name": "ხის დემონტაჟი 1$ დღგ-ით",
+      "unit": "მ²",
+      "unitPrice": 1.53,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 98,
+      "name": "ალუმინის/პლასტმასის დემონტაჟი 2$ დღგ-ით",
+      "unit": "მ²",
+      "unitPrice": 3.07,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 99,
+      "name": "ტრანსპორტირება",
+      "unit": "ერთჯერადი",
+      "unitPrice": 30,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "material",
+      "currency": "USD"
+    },
+    {
+      "id": 100,
+      "name": "ზედნადები / საწარმოო ხარჯი",
+      "unit": "%",
+      "unitPrice": 10,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "setting",
+      "currency": "USD"
+    },
+    {
+      "id": 101,
+      "name": "თვითღირებულება დღგ-ით მოგების გარეშე",
+      "unit": "გამოთვლა",
+      "unitPrice": 269.17,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "calculated",
+      "currency": "USD"
+    },
+    {
+      "id": 102,
+      "name": "თვითღირებულება დღგ-ით / მ²",
+      "unit": "გამოთვლა",
+      "unitPrice": 141.67,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "calculated",
+      "currency": "USD"
+    },
+    {
+      "id": 103,
+      "name": "მ² ფასი მოგებით + მოგების გადასახადი",
+      "unit": "%",
+      "unitPrice": 35,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "setting",
+      "currency": "USD"
+    },
+    {
+      "id": 104,
+      "name": "სუფთა მოგება / მ² და ჯამი",
+      "unit": "გამოთვლა",
+      "unitPrice": 42.02,
+      "kgPerM": null,
+      "stockLengthM": null,
+      "kind": "calculated",
+      "currency": "USD"
+    }
+  ]
+}
