@@ -69,7 +69,7 @@
   }
   async function create(record){
     const body=bodyOf(record),result=await request('/api/projects','POST',body);
-    revisions.set(record.id,result.revision);saved.set(record.id,body);return result;
+    revisions.set(record.id,result.revision);saved.set(record.id,body);activeId=record.id;return result;
   }
   async function open(id){
     const j=jobs.get(id);
