@@ -55,7 +55,7 @@ async function handle(req,env){
     if(req.headers.get("X-Naxazi-Request")!=="1"||(req.headers.has("Origin")&&req.headers.get("Origin")!==url.origin)||!["same-origin","none"].includes(req.headers.get("Sec-Fetch-Site")||"same-origin"))fail(403,"Cross-origin request denied");
   }
   if((path==="/"||path==="/index.html")&&m==="GET"){
-    return new Response(html.replace("<script>\\n'use strict';", '<script src="/server-client.js"></script>\\n<script>\\n\\'use strict\\';'),{headers:{...headers,"Content-Type":"text/html; charset=utf-8"}});
+    return new Response(html.replace("<script>\n'use strict';", '<script src="/server-client.js"></script>\n<script>\n\'use strict\';'),{headers:{...headers,"Content-Type":"text/html; charset=utf-8"}});
   }
   if(path==="/server-client.js"&&m==="GET")return new Response(client,{headers:{...headers,"Content-Type":"text/javascript; charset=utf-8"}});
   if(!env.DB)fail(503,"Bind D1 database as DB in Worker settings");
