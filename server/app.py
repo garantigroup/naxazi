@@ -49,15 +49,11 @@ def project(value):
 
 def create_app(data_dir=None, password=None, username=None, public_origin=None, root=None):
     username = username if username is not None else os.getenv("GARANTI_USERNAME", "garanti")
-    password = password if password is not None else os.getenv("GARANTI_PASSWORD", "")
-    if len(password) < 12:
-        raise RuntimeError("Set GARANTI_PASSWORD to a strong password (at least 12 characters).")
     origin = (public_origin if public_origin is not None else os.getenv("PUBLIC_ORIGIN", "")).rstrip("/")
     directory = Path(data_dir or os.getenv("GARANTI_DATA_DIR", "/data"))
     directory.mkdir(parents=True, exist_ok=True)
     database = directory / "projects.sqlite3"
     root = Path(root or Path(__file__).resolve().parent.parent)
-    expected_auth = (username + ":" + password).encode("utf-8")
 
     @contextmanager
     def db():
@@ -74,14 +70,6 @@ def create_app(data_dir=None, password=None, username=None, public_origin=None, 
         con.execute("""CREATE TABLE IF NOT EXISTS projects (
             id TEXT PRIMARY KEY, name TEXT NOT NULL, body TEXT NOT NULL,
             revision INTEGER NOT NULL, updated_at TEXT NOT NULL)""")
-
-    def authenticated(env):
-        try:
-            scheme, payload = env.get("HTTP_AUTHORIZATION", "").split(" ", 1)
-            return scheme.lower() == "basic" and hmac.compare_digest(
-                base64.b64decode(payload, validate=True), expected_auth)
-        except (ValueError, binascii.Error):
-            return False
 
     def read_json(env):
         if env.get("CONTENT_TYPE", "").split(";", 1)[0].strip().lower() != "application/json":
@@ -113,9 +101,6 @@ def create_app(data_dir=None, password=None, username=None, public_origin=None, 
             with db() as con:
                 con.execute("SELECT 1").fetchone()
             return 200, {"ok": True}, []
-        if not authenticated(env):
-            return 401, {"error": "Authentication required"}, [
-                ("WWW-Authenticate", 'Basic realm="GARANTI Studio", charset="UTF-8"')]
         if method not in ("GET", "HEAD"):
             host = env.get("HTTP_HOST", "")
             supplied = env.get("HTTP_ORIGIN", "")
