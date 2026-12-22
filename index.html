@@ -876,6 +876,17 @@ async function persist(){
     $('managerError').textContent=message;notify(message);return false;
   }
 }
+function applyRemoteProject(record){
+  if(!current||current.id!==record.id)return;
+  closeInlineDimension();
+  current={id:record.id,name:record.name};
+  pages=Array.isArray(record.pages)&&record.pages.length?record.pages:[record.shapes||[]];
+  pageIndex=Math.max(0,Math.min(record.pageIndex||0,pages.length-1));shapes=pages[pageIndex];
+  contacts.forEach((id,i)=>$(id).value=record.fields?.[i]||'');
+  past=[];future=[];selectGroup([]);clipboard=[];lastTap=null;setTool('select');pageLabel();fit();
+  $('projectsButton').textContent='პროექტები ▾ · '+record.name;
+  if(overview.open)renderPageThumbs();
+}
 function activate(record){
   closeInlineDimension();
   current={id:record.id,name:record.name};pages=Array.isArray(record.pages)&&record.pages.length?record.pages:[record.shapes||[]];pageIndex=Math.max(0,Math.min(record.pageIndex||0,pages.length-1));shapes=pages[pageIndex];pageLabel();
@@ -1090,6 +1101,17 @@ if(SERVER){
   const saveButton=$('serverSave');saveButton.hidden=false;saveButton.style.display='';
   $('managerError').textContent='სერვერთან დაკავშირება…';
   async function loadServerProjects(){try{await listProjects();createProjectButton.disabled=false;$('managerError').textContent='';}catch(e){$('managerError').textContent=e.message;createProjectButton.disabled=true;}}
+  window.addEventListener('naxazi:remote-update',e=>{
+    const record=e.detail?.record;
+    if(!record||!current||current.id!==record.id)return;
+    applyRemoteProject(record);
+    saveButton.textContent='✓ სინქრონიზებულია';
+    saveButton.style.color='#075858';
+  });
+  window.addEventListener('naxazi:remote-delete',e=>{
+    if(current?.id!==e.detail?.id)return;
+    $('managerError').textContent='ეს პროექტი სხვა მოწყობილობიდან წაიშალა.';
+  });
   window.addEventListener('naxazi:storage',e=>{
     const d=e.detail;saveButton.textContent=({saving:'იტვირთება…',saved:'✓ შენახულია',error:'! არ შენახულა',conflict:'! კონფლიქტი'})[d.state];
     saveButton.style.color=d.state==='error'||d.state==='conflict'?'#a23524':'#075858';
