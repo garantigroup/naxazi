@@ -24,7 +24,6 @@ internal sealed class StudioWindow : Form
     private bool full;
     private FormBorderStyle oldBorder;
     private FormWindowState oldState;
-    private bool loginOpen;
 
     public StudioWindow()
     {
@@ -58,7 +57,6 @@ internal sealed class StudioWindow : Form
             core.Settings.AreDefaultContextMenusEnabled = false;
             core.NavigationStarting += (_, args) => { if (!Allowed(args.Uri)) args.Cancel = true; };
             core.NewWindowRequested += (_, args) => { args.Handled = true; if (Allowed(args.Uri)) core.Navigate(args.Uri); };
-            core.BasicAuthenticationRequested += Authenticate;
             core.PermissionRequested += (_, args) => { args.State = CoreWebView2PermissionState.Deny; };
             core.DownloadStarting += Download;
             core.ContainsFullScreenElementChanged += (_, _) => SetFullScreen(core.ContainsFullScreenElement);
@@ -83,26 +81,6 @@ internal sealed class StudioWindow : Form
         {
             loading.Text = "აპლიკაცია ვერ გაეშვა.\n" + ex.Message;
         }
-    }
-
-    private void Authenticate(object? sender, CoreWebView2BasicAuthenticationRequestedEventArgs args)
-    {
-        if (!Allowed(args.Uri) || loginOpen) { args.Cancel = true; return; }
-        var deferral = args.GetDeferral();
-        loginOpen = true;
-        try
-        {
-            using var dialog = new Form { Text = "GARANTI Studio — შესვლა", Width = 390, Height = 230, StartPosition = FormStartPosition.CenterParent, FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false, ShowInTaskbar = false, Font = new Font("Segoe UI", 10) };
-            var username = new TextBox { Text = "garanti", Left = 20, Top = 40, Width = 335 };
-            var password = new TextBox { Left = 20, Top = 99, Width = 335, UseSystemPasswordChar = true };
-            var ok = new Button { Text = "შესვლა", DialogResult = DialogResult.OK, Left = 155, Top = 142, Width = 95 };
-            var cancel = new Button { Text = "გაუქმება", DialogResult = DialogResult.Cancel, Left = 260, Top = 142, Width = 95 };
-            dialog.Controls.AddRange(new Control[] { new Label { Text = "მომხმარებელი", Left = 20, Top = 16, AutoSize = true }, username, new Label { Text = "პაროლი", Left = 20, Top = 75, AutoSize = true }, password, ok, cancel });
-            dialog.AcceptButton = ok; dialog.CancelButton = cancel; dialog.ActiveControl = password;
-            if (dialog.ShowDialog(this) == DialogResult.OK) { args.Response.UserName = username.Text; args.Response.Password = password.Text; }
-            else args.Cancel = true;
-        }
-        finally { loginOpen = false; deferral.Complete(); }
     }
 
     private void Download(object? sender, CoreWebView2DownloadStartingEventArgs args)
