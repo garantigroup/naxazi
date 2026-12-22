@@ -176,8 +176,9 @@ function priceBuildBOM(){
  const constructions=[],glassRows=[],cuts=[],dividers=[];
  let totalGlassArea=0,totalProfileMm=0,cutCount=0,totalArea=0;
  const addCut=(kind,lengthMm,page,construction,qty=1)=>{
+  lengthMm=Math.round(lengthMm*10)/10;
   if(!(lengthMm>0))return;
-  cuts.push({kind,lengthMm:Math.round(lengthMm*10)/10,qty,page,construction});
+  cuts.push({kind,lengthMm,qty,page,construction});
   totalProfileMm+=lengthMm*qty;cutCount+=qty;
  };
  (pages||[shapes]).forEach((page,pi)=>(page||[]).forEach((s,si)=>{
@@ -225,10 +226,9 @@ function priceBuildBOM(){
    const rightDeduct=cell.right>=1-eps?sys.frameFaceMm:sys.dividerFaceMm;
    const topDeduct=cell.top<=eps?sys.frameFaceMm:sys.dividerFaceMm;
    const bottomDeduct=cell.bottom>=1-eps?sys.frameFaceMm:sys.dividerFaceMm;
-   const glassW=Math.max(0,cellW-leftDeduct-rightDeduct-2*sys.glassClearanceMm);
-   const glassH=Math.max(0,cellH-topDeduct-bottomDeduct-2*sys.glassClearanceMm);
+   const glassW=Math.max(0,Math.round(cellW-leftDeduct-rightDeduct-2*sys.glassClearanceMm));
+   const glassH=Math.max(0,Math.round(cellH-topDeduct-bottomDeduct-2*sys.glassClearanceMm));
    const glassArea=glassW*glassH/1e6;
-   const beadMm=2*(glassW+glassH);
    item.glassArea+=glassArea;totalGlassArea+=glassArea;
    glassRows.push({page:pi+1,construction,pane:cellIndex+1,widthMm:Math.round(glassW),heightMm:Math.round(glassH),area:glassArea});
    addCut('შუშის შტაპიკი',glassW,pi+1,construction,2);
