@@ -146,7 +146,7 @@ $('toolbar').append(Object.assign(document.createElement('span'),{className:'spa
 button('undo','გაუქმება',()=>history(false));
 button('redo','გამეორება',()=>history(true));
 const save=document.createElement('button');
-save.className='primary';save.textContent='WhatsApp-ზე გაგზავნა';save.onclick=exportPdf;$('toolbar').append(save);
+save.className='primary';save.textContent='PDF ჩამოტვირთვა';save.onclick=exportPdf;$('toolbar').append(save);
 let sectionCount=1,noteTarget=null;
 for(const count of [1,2,3]){
   const b=document.createElement('button');
@@ -790,15 +790,26 @@ function stopCamera(){
 $('photoDialog').addEventListener('close',stopCamera);
 $('fileChoice').onclick=()=>{$('photoDialog').close();$('imageFile').click()};
 $('cameraChoice').onclick=async()=>{
-  if(navigator.maxTouchPoints&&'capture' in $('cameraFile')){
-    $('photoDialog').close();$('cameraFile').click();return;
+  const input=$('cameraFile');
+  // Touch devices can launch the native camera directly; desktop browsers use the live preview.
+  if(navigator.maxTouchPoints>0){
+    $('photoDialog').close();input.click();return;
   }
   stopCamera();const request=cameraRequest;
   try{
+    if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia)throw new Error('secure-context-required');
     const media=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
     if(request!==cameraRequest||!$('photoDialog').open){media.getTracks().forEach(t=>t.stop());return}
-    stream=media;$('live').srcObject=media;$('live').hidden=false;$('shutter').hidden=false;$('cameraStatus').textContent='';
-  }catch{if(request===cameraRequest)$('cameraStatus').textContent='კამერა ვერ ჩაირთო. შეამოწმე კამერის წვდომა ან აირჩიე ფოტო მოწყობილობიდან.'}
+    stream=media;$('live').srcObject=media;$('live').hidden=false;
+    await $('live').play();
+    $('shutter').hidden=false;$('cameraStatus').textContent='კამერა მზადაა — გადაიღე ფოტო.';
+  }catch(e){
+    if(request===cameraRequest){
+      $('cameraStatus').textContent=(e.name==='NotAllowedError'?'კამერაზე წვდომა დაბლოკილია. დაუშვი Camera permission.':e.name==='NotFoundError'?'კამერა ვერ მოიძებნა.':'კამერა ვერ ჩაირთო. შეგიძლია სცადო მოწყობილობის კამერა.');
+      const fallback=document.createElement('button');fallback.type='button';fallback.textContent='მოწყობილობის კამერის გახსნა';fallback.className='primary';
+      fallback.onclick=()=>{$('photoDialog').close();input.click();};$('cameraStatus').append(document.createElement('br'),fallback);
+    }
+  }
 };
 $('shutter').onclick=()=>{
   const v=$('live');if(!v.videoWidth)return;
@@ -829,7 +840,13 @@ function pdfDocument(images){const enc=new TextEncoder(),parts=[],offsets=[0];le
 async function exportPdf(){
  if(!current)return;if(inlineTarget&&!commitInlineDimension())return;
  pages[pageIndex]=shapes;const exportPages=structuredClone(pages),exportName=current.name,exportFields=fieldValues();save.disabled=true;
- try{const images=[];for(const [i,items] of exportPages.entries()){
+ let saveHandle=null;
+ try{
+  if(window.showSaveFilePicker){
+   try{saveHandle=await window.showSaveFilePicker({suggestedName:exportName+'.pdf',types:[{description:'PDF დოკუმენტი',accept:{'application/pdf':['.pdf']}}]});}
+   catch(e){if(e.name==='AbortError')return;throw e;}
+  }
+  const images=[];for(const [i,items] of exportPages.entries()){
  await Promise.all(items.filter(s=>s.type==='photo').map(s=>cachedImage(s.source).decode()));
  const sheet=document.createElement('canvas');sheet.width=1190;sheet.height=1684;const c=sheet.getContext('2d');c.scale(2,2);
  drawLetterhead(c,exportFields,i+1,exportPages.length);const a=DRAW_AREA;
@@ -837,9 +854,9 @@ async function exportPdf(){
  c.save();if(x<a.x||y<a.y||r>a.x+a.w||b>a.y+a.h){const w=Math.max(1,r-x),h=Math.max(1,b-y),k=Math.min(1,(a.w-16)/w,(a.h-16)/h);c.translate(a.x+(a.w-w*k)/2,a.y+(a.h-h*k)/2);c.scale(k,k);c.translate(-x,-y);}
  items.forEach(s=>paint(c,s,false));c.restore();}
  const blob=await new Promise(ok=>sheet.toBlob(ok,'image/jpeg',.95));images.push(new Uint8Array(await blob.arrayBuffer()));}
- const pdf=pdfDocument(images),file=new File([pdf],exportName+'.pdf',{type:'application/pdf'});
- if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file]});return;}catch(e){if(e.name==='AbortError')return;}}
- download(pdf,file.name);notify('PDF მზადაა — მიამაგრე WhatsApp-ში');
+ const pdf=pdfDocument(images),fileName=exportName+'.pdf';
+ if(saveHandle){const writable=await saveHandle.createWritable();await writable.write(pdf);await writable.close();notify('PDF შენახულია არჩეულ საქაღალდეში');}
+ else{download(pdf,fileName);notify('PDF ჩამოტვირთვა დაიწყო');}
  }catch(e){console.error(e);notify('PDF ვერ შეიქმნა');}finally{save.disabled=false;}
 }
 
