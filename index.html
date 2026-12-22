@@ -152,47 +152,104 @@ $('toolbar').append(Object.assign(document.createElement('span'),{className:'spa
 button('undo','გაუქმება',()=>history(false));
 button('redo','გამეორება',()=>history(true));
 
-const PRICE_DEFAULTS={profilePerM:0,glassPerM2:0,hardwarePerUnit:0,fabricationPerM2:0,installationPerM2:0,shutterPerM2:0,motorPerUnit:0,delivery:0,discountPct:0,extra:0};
+const PRICE_DEFAULTS={profilePerM:0,glassPerM2:0,hardwarePerUnit:0,fabricationPerM2:0,installationPerM2:0,shutterPerM2:0,motorPerUnit:0,delivery:0,discountPct:0,extra:0,assemblyPerM:0};
 const GEL_PER_USD=2.5846, PRICE_KEYS=Object.keys(PRICE_DEFAULTS).filter(k=>k!=='discountPct');
-let priceStep=0,priceSnapshot=[];
-const priceLabels={profilePerM:'პროფილი · $ / გრძ.მ',glassPerM2:'მინა · $ / მ²',hardwarePerUnit:'ფურნიტურა · $ / კონსტრუქცია',fabricationPerM2:'დამზადება · $ / მ²',installationPerM2:'მონტაჟი · $ / მ²',shutterPerM2:'ჟალუზის მასალა · $ / მ²',motorPerUnit:'ძრავა · $ / ცალი',delivery:'ტრანსპორტირება · $',discountPct:'ფასდაკლება · %',extra:'სხვა ხარჯი · $'};
-function priceEnsureCurrency(){if(!current||current.pricingCurrency==='USD')return;const oldPricing=current.pricing||{};current.pricing=Object.fromEntries(Object.entries({...PRICE_DEFAULTS,...oldPricing}).map(([key,value])=>[key,PRICE_KEYS.includes(key)?(Number(value)||0)/GEL_PER_USD:(Number(value)||0)]));current.pricingCurrency='USD';}
-function priceReadProject(){
- const rows=[];
+let priceStep=0,priceSnapshot=[],priceBOM=null;
+const priceLabels={profilePerM:'პროფილის მასალა · $ / გრძ.მ',glassPerM2:'შუშა · $ / მ²',hardwarePerUnit:'ფურნიტურა · $ / კონსტრუქცია',fabricationPerM2:'დამზადება · $ / მ²',installationPerM2:'მონტაჟი · $ / მ²',shutterPerM2:'ჟალუზის მასალა · $ / მ²',motorPerUnit:'ძრავა · $ / ცალი',assemblyPerM:'აწყობა · $ / პროფილის გრძ.მ',delivery:'ტრანსპორტირება · $',discountPct:'ფასდაკლება · %',extra:'სხვა ხარჯი · $'};
+const PROFILE_SYSTEM_DEFAULTS={name:'სატესტო პროფილის მოდელი 1',frameFaceMm:60,dividerFaceMm:60,glassClearanceMm:3,sawKerfMm:3};
+function priceEnsureCurrency(){
+ if(!current)return;
+ if(current.pricingCurrency!=='USD'){
+  const oldPricing=current.pricing||{};
+  current.pricing=Object.fromEntries(Object.entries({...PRICE_DEFAULTS,...oldPricing}).map(([key,value])=>[key,PRICE_KEYS.includes(key)?(Number(value)||0)/GEL_PER_USD:(Number(value)||0)]));
+  current.pricingCurrency='USD';
+ }
+ current.pricing={...PRICE_DEFAULTS,...(current.pricing||{})};
+ current.profileSystem={...PROFILE_SYSTEM_DEFAULTS,...(current.profileSystem||{})};
+}
+function priceSystemSet(key,value){
+ current.profileSystem={...PROFILE_SYSTEM_DEFAULTS,...(current.profileSystem||{}),[key]:key==='name'?String(value):Math.max(0,Number(value)||0)};
+ priceBOM=priceBuildBOM();priceRender();
+}
+function priceBuildBOM(){
+ const sys={...PROFILE_SYSTEM_DEFAULTS,...(current?.profileSystem||{})};
+ const constructions=[],glassRows=[],cuts=[],dividers=[];
+ let totalGlassArea=0,totalProfileMm=0,cutCount=0,totalArea=0;
+ const addCut=(kind,lengthMm,page,construction,qty=1)=>{
+  if(!(lengthMm>0))return;
+  cuts.push({kind,lengthMm:Math.round(lengthMm*10)/10,qty,page,construction});
+  totalProfileMm+=lengthMm*qty;cutCount+=qty;
+ };
  (pages||[shapes]).forEach((page,pi)=>(page||[]).forEach((s,si)=>{
   if(!dimensionedTypes.includes(s.type))return;
   const width=Number(s.widthMm)||Math.round((Number(s.w)||0)*2*unit),height=Number(s.heightMm)||Math.round((Number(s.h)||0)*2*unit);
   if(width<=0||height<=0)return;
-  const area=width*height/1e6;
-  let profile=0,glass=0,dividerCount=0,paneCount=1;
-  if(s.type==='rollerShutter'){profile=0;glass=0;}
-  else{
-   const panes=framePanes(s);paneCount=panes.length;
-   // Outer perimeter plus every internal shared edge, counted once.
-   profile=2*(width+height)/1000;
-   for(let a=0;a<panes.length;a++)for(let b=a+1;b<panes.length;b++){
-    const A=panes[a],B=panes[b],eps=1e-6;
-    if(Math.abs(A.right-B.left)<eps||Math.abs(B.right-A.left)<eps){
-      const overlap=Math.max(0,Math.min(A.bottom,B.bottom)-Math.max(A.top,B.top));
-      if(overlap>eps){profile+=overlap*height/1000;dividerCount++;}}
-    if(Math.abs(A.bottom-B.top)<eps||Math.abs(B.bottom-A.top)<eps){
-      const overlap=Math.max(0,Math.min(A.right,B.right)-Math.max(A.left,B.left));
-      if(overlap>eps){profile+=overlap*width/1000;dividerCount++;}}
+  const construction=String(s.number||(''+(si+1))),area=width*height/1e6;
+  totalArea+=area;
+  const item={key:pi+'-'+si,page:pi+1,construction,type:s.type==='window'?'ფანჯარა':s.type==='door'?'კარი':'ჟალუზი',width,height,area,paneCount:0,dividerCount:0,profileMm:0,glassArea:0};
+  if(s.type==='rollerShutter'){constructions.push(item);return;}
+  const panes=framePanes(s);item.paneCount=panes.length;
+  const frameBefore=totalProfileMm;
+  // Outer frame: four mitred pieces, with measured outside dimensions.
+  addCut('ჩარჩო · ვერტიკალური',height,pi+1,construction,2);
+  addCut('ჩარჩო · ჰორიზონტალური',width,pi+1,construction,2);
+  // Find shared pane edges, then merge collinear fragments into continuous divider cuts.
+  const vertical=new Map(),horizontal=new Map(),eps=1e-6;
+  const pushSeg=(map,key,a,b)=>{if(b-a>eps){if(!map.has(key))map.set(key,[]);map.get(key).push([a,b]);}};
+  for(let a=0;a<panes.length;a++)for(let b=a+1;b<panes.length;b++){
+   const A=panes[a],B=panes[b];
+   if(Math.abs(A.right-B.left)<eps||Math.abs(B.right-A.left)<eps){
+    const overlapStart=Math.max(A.top,B.top),overlapEnd=Math.min(A.bottom,B.bottom);
+    if(overlapEnd-overlapStart>eps)pushSeg(vertical,Math.round((Math.abs(A.right-B.left)<eps?A.right:B.right)*1e6),overlapStart*height,overlapEnd*height);
    }
-   glass=area;
+   if(Math.abs(A.bottom-B.top)<eps||Math.abs(B.bottom-A.top)<eps){
+    const overlapStart=Math.max(A.left,B.left),overlapEnd=Math.min(A.right,B.right);
+    if(overlapEnd-overlapStart>eps)pushSeg(horizontal,Math.round((Math.abs(A.bottom-B.top)<eps?A.bottom:B.bottom)*1e6),overlapStart*width,overlapEnd*width);
+   }
   }
-  rows.push({key:pi+'-'+si,page:pi+1,type:s.type==='window'?'ფანჯარა':s.type==='door'?'კარი':'ჟალუზი',width,height,area,profile,paneCount,dividerCount});
+  const mergeMap=(map,axis)=>{
+   for(const [coord,segments] of map){
+    segments.sort((a,b)=>a[0]-b[0]);let merged=[];
+    for(const seg of segments){const last=merged.at(-1);if(last&&seg[0]<=last[1]+.1)last[1]=Math.max(last[1],seg[1]);else merged.push(seg.slice());}
+    for(const [a,b] of merged){
+     // Divider ends are shortened by the frame face width at both ends.
+     const length=Math.max(0,b-a-2*sys.frameFaceMm);
+     if(length>0){addCut('ტიხარი · '+(axis==='x'?'ვერტიკალური':'ჰორიზონტალური'),length,pi+1,construction);dividers.push({axis,coordMm:coord/1e6*(axis==='x'?width:height),lengthMm:length,page:pi+1,construction});item.dividerCount++;}
+    }
+   }
+  };
+  mergeMap(vertical,'x');mergeMap(horizontal,'y');
+  panes.forEach((cell,cellIndex)=>{
+   const cellW=(cell.right-cell.left)*width,cellH=(cell.bottom-cell.top)*height;
+   const leftDeduct=cell.left<=eps?sys.frameFaceMm:sys.dividerFaceMm;
+   const rightDeduct=cell.right>=1-eps?sys.frameFaceMm:sys.dividerFaceMm;
+   const topDeduct=cell.top<=eps?sys.frameFaceMm:sys.dividerFaceMm;
+   const bottomDeduct=cell.bottom>=1-eps?sys.frameFaceMm:sys.dividerFaceMm;
+   const glassW=Math.max(0,cellW-leftDeduct-rightDeduct-2*sys.glassClearanceMm);
+   const glassH=Math.max(0,cellH-topDeduct-bottomDeduct-2*sys.glassClearanceMm);
+   const glassArea=glassW*glassH/1e6;
+   const beadMm=2*(glassW+glassH);
+   item.glassArea+=glassArea;totalGlassArea+=glassArea;
+   glassRows.push({page:pi+1,construction,pane:cellIndex+1,widthMm:Math.round(glassW),heightMm:Math.round(glassH),area:glassArea});
+   addCut('შუშის შტაპიკი',glassW,pi+1,construction,2);
+   addCut('შუშის შტაპიკი',glassH,pi+1,construction,2);
+  });
+  item.profileMm=totalProfileMm-frameBefore;
+  constructions.push(item);
  }));
- return rows;
+ const profileMeters=totalProfileMm/1000,kerfMeters=(cutCount*(Number(sys.sawKerfMm)||0))/1000;
+ return {system:sys,constructions,glassRows,cuts,dividers,totalProfileMm,profileMeters,cutCount,kerfMeters,stockMeters:profileMeters+kerfMeters,totalGlassArea,totalArea};
 }
+function priceReadProject(){priceBOM=priceBuildBOM();return priceBOM.constructions;}
 function priceMoney(n){return '$'+(Number(n)||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
 function priceCalculate(){
- const t={...PRICE_DEFAULTS,...(current?.pricing||{})},rows=priceSnapshot;
+ const t={...PRICE_DEFAULTS,...(current?.pricing||{})},rows=priceSnapshot,bom=priceBOM||priceBuildBOM();
  let profile=0,glass=0,hardware=0,fabrication=0,installation=0,shutter=0,motor=0;
- rows.forEach(r=>{if(r.type==='ჟალუზი'){shutter+=r.area*t.shutterPerM2;motor+=t.motorPerUnit;}else{profile+=r.profile*t.profilePerM;glass+=r.area*t.glassPerM2;hardware+=t.hardwarePerUnit;}fabrication+=r.area*t.fabricationPerM2;installation+=r.area*t.installationPerM2;});
- const subtotal=profile+glass+hardware+fabrication+installation+shutter+motor+(Number(t.delivery)||0)+(Number(t.extra)||0);
+ rows.forEach(r=>{if(r.type==='ჟალუზი'){shutter+=r.area*t.shutterPerM2;motor+=t.motorPerUnit;}else{profile+=r.profileMm/1000*t.profilePerM;glass+=r.glassArea*t.glassPerM2;hardware+=t.hardwarePerUnit;}fabrication+=r.area*t.fabricationPerM2;installation+=r.area*t.installationPerM2;});
+ const assembly=bom.profileMeters*t.assemblyPerM;
+ const subtotal=profile+glass+hardware+fabrication+installation+shutter+motor+assembly+(Number(t.delivery)||0)+(Number(t.extra)||0);
  const discount=subtotal*Math.max(0,Math.min(100,Number(t.discountPct)||0))/100;
- return {profile,glass,hardware,fabrication,installation,shutter,motor,delivery:Number(t.delivery)||0,extra:Number(t.extra)||0,subtotal,discount,total:subtotal-discount,area:rows.reduce((a,r)=>a+r.area,0)};
+ return {profile,glass,hardware,fabrication,installation,shutter,motor,assembly,delivery:Number(t.delivery)||0,extra:Number(t.extra)||0,subtotal,discount,total:subtotal-discount,area:rows.reduce((a,r)=>a+r.area,0),profileMeters:bom.profileMeters};
 }
 function priceSetTariff(key,value){current.pricing={...PRICE_DEFAULTS,...(current.pricing||{}),[key]:Math.max(0,Number(value)||0)};priceRender();}
 function priceRender(){
@@ -200,22 +257,27 @@ function priceRender(){
  steps.forEach((name,i)=>{const b=document.createElement('span');b.className='price-step'+(i===priceStep?' active':'');b.textContent=(i+1)+'. '+name;$('priceSteps').append(b)});
  $('priceProjectName').textContent=current?.name||'';
  $('priceBack').disabled=priceStep===0;$('priceNext').textContent=priceStep===2?'დასრულება':priceStep===1?'შედეგის ნახვა':'ტარიფების შეყვანა';
- const rows=priceSnapshot,body=$('priceBody');
+ const rows=priceSnapshot,body=$('priceBody'),bom=priceBOM||priceBuildBOM();
  if(priceStep===0){
   const count={ფანჯარა:0,კარი:0,ჟალუზი:0};rows.forEach(r=>count[r.type]++);
-  body.innerHTML='<p class="price-muted">პროგრამამ წაიკითხა გახსნილი პროექტის ყველა ფურცლის ზომები. ეს მონაცემები ნახაზს არ ცვლის.</p><div class="price-cards"><div class="price-card">ფანჯრები<b>'+count['ფანჯარა']+'</b></div><div class="price-card">კარები<b>'+count['კარი']+'</b></div><div class="price-card">ჟალუზები<b>'+count['ჟალუზი']+'</b></div></div><div class="price-total"><span>კონსტრუქციების რაოდენობა</span><b>'+rows.length+'</b></div><div class="price-total"><span>ჯამური ფართობი</span><b>'+priceCalculate().area.toFixed(3)+' მ²</b></div><table class="price-table"><thead><tr><th>ტიპი / ფურცელი</th><th>ზომა</th><th>ფართობი</th><th>სექცია</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+r.type+' · '+r.page+'</td><td>'+r.width+' × '+r.height+' მმ</td><td>'+r.area.toFixed(3)+'</td><td>'+r.paneCount+'</td></tr>').join('')+'</tbody></table>'+(rows.length?'':'<p>ნახაზში ჯერ არ არის ზომიანი ფანჯარა, კარი ან ჟალუზი.</p>');
+  const esc=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+  const constructionTable='<table class="price-table"><thead><tr><th>კონსტრუქცია</th><th>ზომა</th><th>სექცია</th><th>ტიხარი</th></tr></thead><tbody>'+bom.constructions.map(r=>'<tr><td>'+r.type+' · ფურცელი '+r.page+'</td><td>'+r.width+' × '+r.height+' მმ</td><td>'+r.paneCount+'</td><td>'+r.dividerCount+'</td></tr>').join('')+'</tbody></table>';
+  const glassTable='<h3>შუშების ცალკეული სია</h3><table class="price-table"><thead><tr><th>№</th><th>კონსტრუქცია / სექცია</th><th>სიგანე</th><th>სიმაღლე</th><th>მ²</th></tr></thead><tbody>'+bom.glassRows.map((r,i)=>'<tr><td>'+ (i+1)+'</td><td>'+r.construction+' / '+r.pane+'</td><td>'+r.widthMm+'</td><td>'+r.heightMm+'</td><td>'+r.area.toFixed(3)+'</td></tr>').join('')+'</tbody></table>';
+  const cutTable='<h3>პროფილების ჭრის უწყისი</h3><table class="price-table"><thead><tr><th>პროფილის სახეობა</th><th>ჭრის სიგრძე</th><th>რაოდ.</th><th>ჯამი</th></tr></thead><tbody>'+bom.cuts.map(r=>'<tr><td>'+r.kind+'</td><td>'+r.lengthMm.toFixed(1)+' მმ</td><td>'+r.qty+'</td><td>'+(r.lengthMm*r.qty/1000).toFixed(3)+' მ</td></tr>').join('')+'</tbody></table>';
+  body.innerHTML='<p class="price-muted">ერთი სატესტო პროფილის სისტემაა. ნახაზიდან ითვლება ჩარჩო, ტიხრები, შტაპიკი და თითოეული შუშის ზომა. ქვემოთ მოცემული ტექნოლოგიური დაშვებები ჯერ სატესტოა — გადაამოწმე მწარმოებლის სისტემის მიხედვით.</p><div class="price-cards"><div class="price-card">კონსტრუქციები<b>'+rows.length+'</b></div><div class="price-card">შუშები<b>'+bom.glassRows.length+'</b></div><div class="price-card">პროფილის მეტრაჟი<b>'+bom.profileMeters.toFixed(2)+' მ</b></div></div><h3>სატესტო პროფილის მოდელი</h3><div class="price-grid"><label class="price-field">მოდელის სახელი<input data-system="name" value="'+esc(bom.system.name)+'"></label><label class="price-field">ჩარჩოს პროფილის სიგანე · მმ<input type="number" min="0" step="1" data-system="frameFaceMm" value="'+bom.system.frameFaceMm+'"></label><label class="price-field">ტიხრის პროფილის სიგანე · მმ<input type="number" min="0" step="1" data-system="dividerFaceMm" value="'+bom.system.dividerFaceMm+'"></label><label class="price-field">შუშის დაშორება თითო მხარეს · მმ<input type="number" min="0" step="0.5" data-system="glassClearanceMm" value="'+bom.system.glassClearanceMm+'"></label><label class="price-field">ხერხის დანაკარგი · მმ / ჭრა<input type="number" min="0" step="0.5" data-system="sawKerfMm" value="'+bom.system.sawKerfMm+'"></label></div><p class="price-muted">ჩარჩო: 2×სიგანე + 2×სიმაღლე, 45° კუთხის ჭრა. ტიხრის სიგრძე აკლდება ჩარჩოს პროფილის სიგანით ორივე ბოლოში. შუშა აკლდება ჩარჩოს/ტიხრის გადაფარვასა და მითითებულ დაშორებას. შტაპიკი ითვლება თითოეული შუშის პერიმეტრით. ხერხის დანაკარგი ემატება მხოლოდ მასალის შესაძენ მეტრაჟს.</p>'+constructionTable+glassTable+cutTable+'<div class="price-total"><span>პროფილების სუფთა ჭრის ჯამი</span><b>'+bom.profileMeters.toFixed(3)+' მ</b></div><div class="price-total"><span>ხერხის დანაკარგი</span><b>'+bom.kerfMeters.toFixed(3)+' მ</b></div><div class="price-total"><span>მასალის საჭირო ჯამი</span><b>'+bom.stockMeters.toFixed(3)+' მ</b></div><div class="price-total"><span>შუშის საერთო ფართობი</span><b>'+bom.totalGlassArea.toFixed(3)+' მ²</b></div>';
+  body.querySelectorAll('[data-system]').forEach(input=>input.addEventListener('change',()=>priceSystemSet(input.dataset.system,input.dataset.system==='name'?input.value:input.value)));
  }else if(priceStep===1){
-  body.innerHTML='<p class="price-muted">შეავსე მასალებისა და სამუშაოების ტარიფები აშშ დოლარში ($). ნულოვანი ან ცარიელი მნიშვნელობა ხარჯს არ დაამატებს. პროფილის რაოდენობა ითვლება გარე პერიმეტრითა და შიდა ტიხრებით.</p><div class="price-grid">'+Object.entries(priceLabels).map(([key,label])=>'<label class="price-field">'+label+'<input type="number" min="0" step="0.01" inputmode="decimal" data-price="'+key+'" value="'+(Number((current.pricing||{})[key]??PRICE_DEFAULTS[key])||0)+'"></label>').join('')+'</div><p class="price-muted">შენიშვნა: მინის ფართობი ამ ვერსიაში კონსტრუქციის მთლიან ფართობს უდრის; ღიობებისა და მინის ტიპების სპეციფიკური გამოკლება ჯერ არ ხდება.</p>';
+  body.innerHTML='<p class="price-muted">ტარიფები აშშ დოლარში ($). პროფილის მასალის ფასი ითვლება პროფილების სუფთა ჭრის მეტრაჟით. აწყობის ღირებულება ცალკე ითვლება იმავე მეტრაჟზე — მხოლოდ ერთი მეტრის ტარიფი შეიყვანე.</p><div class="price-grid">'+Object.entries(priceLabels).map(([key,label])=>'<label class="price-field">'+label+'<input type="number" min="0" step="0.01" inputmode="decimal" data-price="'+key+'" value="'+(Number((current.pricing||{})[key]??PRICE_DEFAULTS[key])||0)+'"></label>').join('')+'</div>';
   body.querySelectorAll('[data-price]').forEach(input=>input.addEventListener('input',()=>{const key=input.dataset.price;current.pricing={...PRICE_DEFAULTS,...(current.pricing||{}),[key]:Math.max(0,Number(input.value)||0)};}));
  }else{
-  const c=priceCalculate(),lines=[['პროფილი',c.profile],['მინა',c.glass],['ფურნიტურა',c.hardware],['ჟალუზის მასალა',c.shutter],['ძრავები',c.motor],['დამზადება',c.fabrication],['მონტაჟი',c.installation],['ტრანსპორტირება',c.delivery],['სხვა ხარჯი',c.extra]];
-  body.innerHTML='<div class="price-total"><span>თვითღირებულება / ფასდაკლებამდე</span><b>'+priceMoney(c.subtotal)+'</b></div>'+lines.map(([n,v])=>'<div class="price-total"><span>'+n+'</span><b>'+priceMoney(v)+'</b></div>').join('')+'<div class="price-total"><span>ფასდაკლება</span><b>− '+priceMoney(c.discount)+'</b></div><div class="price-total price-grand"><span>საბოლოო ფასი</span><b>'+priceMoney(c.total)+'</b></div><p class="price-muted">გაანგარიშება ავტომატურად განახლდება ნახაზის ზომებისა და შენ მიერ მითითებული ტარიფების მიხედვით, როცა კალკულაციას ხელახლა გახსნი.</p>';
+  const c=priceCalculate(),lines=[['პროფილის მასალა',c.profile],['შუშა',c.glass],['ფურნიტურა',c.hardware],['ჟალუზის მასალა',c.shutter],['ძრავები',c.motor],['დამზადება',c.fabrication],['აწყობა · '+c.profileMeters.toFixed(2)+' მ × ტარიფი',c.assembly],['მონტაჟი',c.installation],['ტრანსპორტირება',c.delivery],['სხვა ხარჯი',c.extra]];
+  body.innerHTML='<div class="price-total"><span>პროფილების სუფთა სიგრძე</span><b>'+c.profileMeters.toFixed(3)+' მ</b></div><div class="price-total"><span>თვითღირებულება / ფასდაკლებამდე</span><b>'+priceMoney(c.subtotal)+'</b></div>'+lines.map(([n,v])=>'<div class="price-total"><span>'+n+'</span><b>'+priceMoney(v)+'</b></div>').join('')+'<div class="price-total"><span>ფასდაკლება</span><b>− '+priceMoney(c.discount)+'</b></div><div class="price-total price-grand"><span>საბოლოო ფასი</span><b>'+priceMoney(c.total)+'</b></div><p class="price-muted">აწყობა = ჩარჩოს + ტიხრის + შტაპიკის ჭრის სიგრძეების ჯამი × აწყობის მეტრის ტარიფი.</p>';
  }
 }
 $('priceCalcButton').onclick=async()=>{
  if(!current){notify('ჯერ გახსენი კონკრეტული პროექტი');return;}
  if(!await persist())return;
- priceEnsureCurrency();priceSnapshot=priceReadProject();priceStep=0;priceRender();$('priceDialog').showModal();
+ priceEnsureCurrency();priceBOM=priceBuildBOM();priceSnapshot=priceBOM.constructions;priceStep=0;priceRender();$('priceDialog').showModal();
 };
 $('priceClose').onclick=()=>$('priceDialog').close();
 $('priceBack').onclick=()=>{if(priceStep>0){priceStep--;priceRender();}};
