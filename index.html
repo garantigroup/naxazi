@@ -787,11 +787,12 @@ function stopCamera(){
   cameraRequest++;stream?.getTracks().forEach(track=>track.stop());stream=null;
   $('live').srcObject=null;$('live').hidden=true;$('shutter').hidden=true;
 }
-$('photoDialog').addEventListener('close',stopCamera);
+$('photoDialog').addEventListener('close',()=>{stopCamera();$('cameraChoice').disabled=false;});
 $('fileChoice').onclick=()=>{$('photoDialog').close();$('imageFile').click()};
 $('cameraChoice').onclick=async()=>{
   const input=$('cameraFile');
-  // Always request a live camera stream first, including on phones and tablets.
+  $('cameraStatus').textContent='კამერას ვრთავ… თუ ნებართვას გკითხავს, დაადასტურე.';
+  $('cameraChoice').disabled=true;
   stopCamera();const request=cameraRequest;
   try{
     if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia)throw new Error('secure-context-required');
@@ -806,7 +807,7 @@ $('cameraChoice').onclick=async()=>{
       const fallback=document.createElement('button');fallback.type='button';fallback.textContent='მოწყობილობის კამერის გახსნა';fallback.className='primary';
       fallback.onclick=()=>{$('photoDialog').close();input.click();};$('cameraStatus').append(document.createElement('br'),fallback);
     }
-  }
+  }finally{$('cameraChoice').disabled=false;}
 };
 $('shutter').onclick=()=>{
   const v=$('live');if(!v.videoWidth)return;
@@ -817,14 +818,23 @@ $('shutter').onclick=()=>{
 $('imageFile').onchange=$('cameraFile').onchange=e=>{
   const file=e.target.files[0];e.target.value='';if(file)addPhoto(file);
 };
+function findFreePhotoSpot(w,h){
+  const gap=14,step=24,minX=PAPER.x+24,minY=PAPER.y+68,maxX=PAPER.x+PAPER.w-w-24,maxY=PAPER.y+PAPER.h-h-24;
+  const occupied=shapes.map(s=>({x:s.x-gap,y:s.y-gap,w:s.w+gap*2,h:s.h+gap*2}));
+  for(let y=minY;y<=maxY;y+=step)for(let x=minX;x<=maxX;x+=step){
+    if(!occupied.some(b=>x<b.x+b.w&&x+w>b.x&&y<b.y+b.h&&y+h>b.y))return {x,y};
+  }
+  return {x:Math.max(minX,Math.min(maxX,PAPER.x+PAPER.w-w-40)),y:Math.max(minY,Math.min(maxY,PAPER.y+PAPER.h-h-40))};
+}
 async function addPhoto(file){
   const projectId=current?.id;
   if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>10*1024*1024){notify('აირჩიე JPG, PNG ან WebP ფოტო (10 მბ-მდე)');return}
   try{
     const source=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file)});
     const img=cachedImage(source);await img.decode();if(current?.id!==projectId)return;
-    const p=world({x:canvas.clientWidth/2,y:canvas.clientHeight/2}),w=160,h=w*img.naturalHeight/img.naturalWidth;
-    checkpoint();selected=shapes.push({type:'photo',source,...placement(p.x-w/2,p.y-h/2,w,h).pos,w,h})-1;
+    const w=Math.min(160,PAPER.w-48),h=w*img.naturalHeight/img.naturalWidth;
+    const fitScale=Math.min(1,(PAPER.h-110)/h),fw=w*fitScale,fh=h*fitScale,pos=findFreePhotoSpot(fw,fh);
+    checkpoint();selected=shapes.push({type:'photo',source,x:pos.x,y:pos.y,w:fw,h:fh})-1;
     setTool('select');selectGroup([selected]);render();
   }catch{notify('ფოტო ვერ გაიხსნა')}
 };
