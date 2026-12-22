@@ -253,9 +253,13 @@ function priceMoney(n){return '$'+(Number(n)||0).toLocaleString('en-US',{minimum
 function priceCalculate(){
  const t={...PRICE_DEFAULTS,...(current?.pricing||{})},rows=priceSnapshot,bom=priceBOM||priceBuildBOM();
  let profile=0,glass=0,hardware=0,fabrication=0,installation=0,shutter=0,motor=0;
- rows.forEach(r=>{if(r.type==='ჟალუზი'){shutter+=r.area*t.shutterPerM2;motor+=t.motorPerUnit;}else{profile+=r.profileMm/1000*t.profilePerM;glass+=r.glassArea*t.glassPerM2;hardware+=t.hardwarePerUnit;}fabrication+=r.area*t.fabricationPerM2;installation+=r.area*t.installationPerM2;});
- const assembly=bom.profileMeters*t.assemblyPerM;
- const subtotal=profile+glass+hardware+fabrication+installation+shutter+motor+assembly+(Number(t.delivery)||0)+(Number(t.extra)||0);
+ const cp=bkt67CatalogPrices();
+ const priceForCut=cut=>{if(cut.kind.startsWith('ჩარჩო'))return cp[1]||0;if(cut.kind.includes('WDT.67.M0017'))return cp[5]||0;if(cut.kind.includes('WDT.67.M0009'))return cp[2]||0;if(cut.kind.includes('შუშის შტაპიკი'))return cp[12]||0;return 0;};
+ profile=bom.cuts.reduce((sum,cut)=>sum+(cut.lengthMm*cut.qty/1000)*priceForCut(cut),0);
+ rows.forEach(r=>{if(r.type==='ჟალუზი'){shutter+=r.area*t.shutterPerM2;motor+=t.motorPerUnit;}else{glass+=r.glassArea*(t.glassPerM2||cp[81]||0);hardware+=t.hardwarePerUnit;}fabrication+=r.area*t.fabricationPerM2;installation+=r.area*(t.installationPerM2||cp[94]||0);});
+ const assembly=bom.profileMeters*(t.assemblyPerM||cp[91]||0);
+ const delivery=(Number(t.delivery)||cp[99]||0);
+ const subtotal=profile+glass+hardware+fabrication+installation+shutter+motor+assembly+delivery+(Number(t.extra)||0);
  const discount=subtotal*Math.max(0,Math.min(100,Number(t.discountPct)||0))/100;
  return {profile,glass,hardware,fabrication,installation,shutter,motor,assembly,delivery:Number(t.delivery)||0,extra:Number(t.extra)||0,subtotal,discount,total:subtotal-discount,area:rows.reduce((a,r)=>a+r.area,0),profileMeters:bom.profileMeters};
 }
