@@ -1121,7 +1121,7 @@ async function persist(){
 function applyRemoteProject(record){
   if(!current||current.id!==record.id)return;
   closeInlineDimension();
-  current={id:record.id,name:record.name,pricing:record.pricing||{},pricingCurrency:record.pricingCurrency||null};
+  current={id:record.id,name:record.name,pricing:record.pricing||{},pricingCurrency:record.pricingCurrency||null,profileSystem:record.profileSystem||{...PROFILE_SYSTEM_DEFAULTS}};
   pages=Array.isArray(record.pages)&&record.pages.length?record.pages:[record.shapes||[]];
   pageIndex=Math.max(0,Math.min(record.pageIndex||0,pages.length-1));shapes=pages[pageIndex];
   contacts.forEach((id,i)=>$(id).value=record.fields?.[i]||'');
@@ -1131,7 +1131,7 @@ function applyRemoteProject(record){
 }
 function activate(record){
   closeInlineDimension();
-  current={id:record.id,name:record.name,pricing:record.pricing||{},pricingCurrency:record.pricingCurrency||null};pages=Array.isArray(record.pages)&&record.pages.length?record.pages:[record.shapes||[]];pageIndex=Math.max(0,Math.min(record.pageIndex||0,pages.length-1));shapes=pages[pageIndex];pageLabel();
+  current={id:record.id,name:record.name,pricing:record.pricing||{},pricingCurrency:record.pricingCurrency||null,profileSystem:record.profileSystem||{...PROFILE_SYSTEM_DEFAULTS}};pages=Array.isArray(record.pages)&&record.pages.length?record.pages:[record.shapes||[]];pageIndex=Math.max(0,Math.min(record.pageIndex||0,pages.length-1));shapes=pages[pageIndex];pageLabel();
   contacts.forEach((id,i)=>$(id).value=record.fields?.[i]||'');if(!$('orderNo').value)$('orderNo').value=record.name;
   past=[];future=[];selectGroup([]);clipboard=[];setTool('select');lastTap=null;fit();
   $('projectsButton').textContent='პროექტები ▾ · '+record.name;
