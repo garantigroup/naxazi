@@ -1,6 +1,6 @@
 import html from "../index.html";
 import client from "../server/client.js.txt";
-import recognition from "../recognition.js";
+import recognition from "./recognition.js.txt";
 const MAX=24*1024*1024, CHUNK=450000;
 const encoder=new TextEncoder();
 const headers={"Cache-Control":"no-store","X-Content-Type-Options":"nosniff","X-Frame-Options":"DENY","Referrer-Policy":"no-referrer","Content-Security-Policy":"default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"};
