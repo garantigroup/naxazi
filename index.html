@@ -317,6 +317,9 @@ $('priceNext').onclick=async()=>{
 const pdfChoice=document.createElement('dialog');pdfChoice.innerHTML='<h2>PDF</h2><p>აირჩიე, როგორ გინდა PDF-ის გაზიარება.</p><div class="choices"><button id="pdfDownload" class="primary" type="button">ჩამოტვირთვა</button><button id="pdfWhatsApp" type="button">WhatsApp-ზე გაგზავნა</button></div><footer><button id="pdfCancel" type="button">გაუქმება</button></footer>';document.body.append(pdfChoice);
 $('pdfExportHeader').onclick=()=>pdfChoice.showModal();
 $('pdfCancel').onclick=()=>pdfChoice.close();$('pdfDownload').onclick=()=>{pdfChoice.close();exportPdf('download')};$('pdfWhatsApp').onclick=()=>{pdfChoice.close();exportPdf('whatsapp')};
+const waOpenDialog=document.createElement('dialog');waOpenDialog.innerHTML='<h2>PDF მზადაა</h2><p>PDF ჩამოიტვირთა. გახსენი WhatsApp და მიამაგრე ეს ფაილი.</p><div class="choices"><button id="waOpen" class="primary" type="button">WhatsApp-ის გახსნა</button></div><footer><button id="waCancel" type="button">დახურვა</button></footer>';document.body.append(waOpenDialog);
+$('waCancel').onclick=()=>waOpenDialog.close();
+function showWhatsAppOpen(fileName){$('waOpen').onclick=()=>{window.open('https://wa.me/?text='+encodeURIComponent('გთხოვ, მიამაგრე ჩამოტვირთული PDF: '+fileName),'_blank','noopener');waOpenDialog.close();};waOpenDialog.showModal();}
 let sectionCount=1,noteTarget=null;
 for(const count of [1,2,3]){
   const b=document.createElement('button');
@@ -1068,12 +1071,12 @@ function download(blob,name){
 function pdfDocument(images){const enc=new TextEncoder(),parts=[],offsets=[0];let n=0;function add(v){const b=typeof v==='string'?enc.encode(v):v;parts.push(b);n+=b.length;}function obj(i,v){offsets[i]=n;add(i+' 0 obj\n');add(v);add('\nendobj\n');}add('%PDF-1.4\n');obj(1,'<< /Type /Catalog /Pages 2 0 R >>');obj(2,'<< /Type /Pages /Count '+images.length+' /Kids ['+images.map((_,i)=>(3+i*3)+' 0 R').join(' ')+'] >>');images.forEach((jpeg,i)=>{const id=3+i*3;obj(id,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /Sheet '+(id+1)+' 0 R >> >> /Contents '+(id+2)+' 0 R >>');offsets[id+1]=n;add((id+1)+' 0 obj\n<< /Type /XObject /Subtype /Image /Width 1190 /Height 1684 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+jpeg.length+' >>\nstream\n');add(jpeg);add('\nendstream\nendobj\n');const d='q 595 0 0 842 0 0 cm /Sheet Do Q';obj(id+2,'<< /Length '+d.length+' >>\nstream\n'+d+'\nendstream');});const x=n;add('xref\n0 '+offsets.length+'\n0000000000 65535 f \n');offsets.slice(1).forEach(o=>add(String(o).padStart(10,'0')+' 00000 n \n'));add('trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+x+'\n%%EOF');return new Blob(parts,{type:'application/pdf'});}
 async function exportPdf(mode='download'){
  if(!current)return;if(inlineTarget&&!commitInlineDimension())return;
- pages[pageIndex]=shapes;const exportPages=structuredClone(pages),exportName=current.name,exportFields=fieldValues();save.disabled=true;
+ pages[pageIndex]=shapes;const exportPages=structuredClone(pages),exportName=current.name,exportFields=fieldValues(),exportButton=$('pdfExportHeader');exportButton.disabled=true;
  let saveHandle=null;
  try{
   if(mode==='download'&&window.showSaveFilePicker){
    try{saveHandle=await window.showSaveFilePicker({suggestedName:exportName+'.pdf',types:[{description:'PDF დოკუმენტი',accept:{'application/pdf':['.pdf']}}]});}
-   catch(e){if(e.name==='AbortError')return;throw e;}
+   catch(e){if(e.name==='AbortError')return;saveHandle=null;}
   }
   const images=[];for(const [i,items] of exportPages.entries()){
  await Promise.all(items.filter(s=>s.type==='photo').map(s=>cachedImage(s.source).decode()));
@@ -1087,14 +1090,16 @@ async function exportPdf(mode='download'){
  if(mode==='whatsapp'){
   const file=new File([pdf],fileName,{type:'application/pdf'});
   if(navigator.share&&navigator.canShare?.({files:[file]})){
-   await navigator.share({files:[file],title:exportName,text:'PDF ნახაზი'});notify('გაზიარების ფანჯარა გაიხსნა — აირჩიე WhatsApp.');
-  }else{
-   download(pdf,fileName);window.open('https://wa.me/?text='+encodeURIComponent('გთხოვ, მიამაგრე ჩამოტვირთული PDF: '+fileName),'_blank','noopener');
-   notify('PDF ჩამოიტვირთა. WhatsApp-ში მიამაგრე ეს ფაილი.');
+   try{await navigator.share({files:[file],title:exportName,text:'PDF ნახაზი'});notify('გაზიარების ფანჯარა გაიხსნა — აირჩიე WhatsApp.');return;}
+   catch(e){if(e.name==='AbortError')return;}
   }
+  download(pdf,fileName);
+  if(window.GarantiFiles||window.StudioBridge){notify('PDF ჩამოიტვირთა. აირჩიე „გაზიარება / WhatsApp“.');return;}
+  showWhatsAppOpen(fileName);
+  notify('PDF ჩამოიტვირთა. WhatsApp-ში მიამაგრე ეს ფაილი.');
  }else if(saveHandle){const writable=await saveHandle.createWritable();await writable.write(pdf);await writable.close();notify('PDF შენახულია არჩეულ საქაღალდეში');}
  else{download(pdf,fileName);notify('PDF ჩამოტვირთვა დაიწყო');}
- }catch(e){console.error(e);notify('PDF ვერ შეიქმნა');}finally{save.disabled=false;}
+ }catch(e){console.error(e);notify('PDF ვერ შეიქმნა');}finally{exportButton.disabled=false;}
 }
 
 let db,current,deleteBusy=false;
