@@ -4,20 +4,55 @@ const byId=id=>document.getElementById(id);
 const dialog=byId('recognitionDialog');
 let detected=null, sourceCanvas=null, sourceName='';
 function status(t){byId('recognitionStatus').textContent=t;}
-function loadScript(src){return new Promise((resolve,reject)=>{const old=[...document.scripts].find(s=>s.src===src);if(old){if(old.dataset.ready==='1')return resolve();old.addEventListener('load',resolve,{once:true});old.addEventListener('error',reject,{once:true});return;}const s=document.createElement('script');s.src=src;s.onload=()=>{s.dataset.ready='1';resolve()};s.onerror=reject;document.head.append(s);});}
+const scriptLoads=new Map();
+function loadScript(src){
+ if(scriptLoads.has(src))return scriptLoads.get(src);
+ const promise=new Promise((resolve,reject)=>{
+  let s=[...document.scripts].find(x=>x.src===src);
+  if(s&&s.dataset.failed==='1'){s.remove();s=null;}
+  if(s&&s.dataset.ready==='1')return resolve();
+  if(!s){s=document.createElement('script');s.src=src;document.head.append(s);}
+  let settled=false;
+  const finish=(err)=>{if(settled)return;settled=true;clearTimeout(timer);s.removeEventListener('load',onload);s.removeEventListener('error',onerror);if(err){s.dataset.failed='1';reject(err);}else{s.dataset.ready='1';resolve();}};
+  const onload=()=>finish();const onerror=()=>finish(Error('სკრიპტის ჩამოტვირთვა ვერ მოხერხდა: '+src));
+  s.addEventListener('load',onload,{once:true});s.addEventListener('error',onerror,{once:true});
+  const timer=setTimeout(()=>finish(Error('სერვერის პასუხს ძალიან დიდხანს ველოდები.')),20000);
+ });
+ scriptLoads.set(src,promise);promise.catch(()=>scriptLoads.delete(src));return promise;
+}
+async function loadPdfJs(){
+ const sources=[
+  ['https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js','https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'],
+  ['https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js','https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js']
+ ];
+ let lastError;
+ for(const [script,worker] of sources){
+  try{await loadScript(script);if(!window.pdfjsLib)throw Error('PDF.js ჩაიტვირთა, მაგრამ ბიბლიოთეკა ვერ მოიძებნა.');pdfjsLib.GlobalWorkerOptions.workerSrc=worker;return pdfjsLib;}
+  catch(e){lastError=e;}
+ }
+ throw Error('PDF წამკითხველი ვერ ჩაიტვირთა. შეამოწმე ინტერნეტი ან სცადე მოგვიანებით. '+(lastError?.message||''));
+}
 async function rasterize(file){
- if(file.type==='application/pdf'){
-  await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');
-  if(!window.pdfjsLib)throw Error('PDF წამკითხველი ვერ ჩაიტვირთა. შეამოწმე ინტერნეტი.');
-  pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-  const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;
+ const name=String(file.name||'').toLowerCase();
+ const head=new Uint8Array(await file.slice(0,8).arrayBuffer());
+ const signature=String.fromCharCode(...head);
+ const isPdf=/\.pdf$/i.test(name)||/application\/(pdf|x-pdf)/i.test(file.type||'')||signature.startsWith('%PDF-');
+ if(isPdf){
+  const lib=await loadPdfJs();
+  const bytes=new Uint8Array(await file.arrayBuffer());
+  let pdf;
+  try{pdf=await lib.getDocument({data:bytes, stopAtErrors:true}).promise;}
+  catch(e){if(e?.name==='PasswordException')throw Error('PDF პაროლით არის დაცული. მოხსენი პაროლი და თავიდან ატვირთე.');throw Error('PDF ვერ გაიხსნა. შესაძლოა ფაილი დაზიანებულია ან დაცულია. '+(e?.message||''));}
+  if(!pdf.numPages)throw Error('PDF ცარიელია.');
   const page=await pdf.getPage(1),v=page.getViewport({scale:1});
   const scale=Math.min(1.8,1500/Math.max(v.width,v.height));
-  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true});
   const vp=page.getViewport({scale});canvas.width=Math.round(vp.width);canvas.height=Math.round(vp.height);
-  await page.render({canvasContext:ctx,viewport:vp}).promise;return canvas;
+  await page.render({canvasContext:ctx,viewport:vp}).promise;
+  await pdf.destroy();return canvas;
  }
- if(!/^image\/(png|jpeg|webp)$/.test(file.type))throw Error('აირჩიე PDF, JPG, PNG ან WebP.');
+ const isImage=/^image\/(png|jpeg|webp)$/i.test(file.type||'')||/\.(png|jpe?g|webp)$/i.test(name);
+ if(!isImage)throw Error('ფაილის ტიპი ვერ განისაზღვრა. აირჩიე PDF, JPG, PNG ან WebP.');
  const url=URL.createObjectURL(file);
  try{const img=new Image();img.src=url;await img.decode();const k=Math.min(1,1500/Math.max(img.naturalWidth,img.naturalHeight));const c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*k);c.height=Math.round(img.naturalHeight*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c;}finally{URL.revokeObjectURL(url);}
 }
