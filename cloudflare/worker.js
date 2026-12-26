@@ -1,5 +1,6 @@
 import html from "../index.html";
 import client from "../server/client.js.txt";
+import recognition from "../recognition.js";
 const MAX=24*1024*1024, CHUNK=450000;
 const encoder=new TextEncoder();
 const headers={"Cache-Control":"no-store","X-Content-Type-Options":"nosniff","X-Frame-Options":"DENY","Referrer-Policy":"no-referrer","Content-Security-Policy":"default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"};
@@ -58,6 +59,7 @@ async function handle(req,env){
     return new Response(html.replace("<script>\n'use strict';", '<script src="/server-client.js"></script>\n<script>\n\'use strict\';'),{headers:{...headers,"Content-Type":"text/html; charset=utf-8"}});
   }
   if(path==="/server-client.js"&&m==="GET")return new Response(client,{headers:{...headers,"Content-Type":"text/javascript; charset=utf-8"}});
+  if(path==="/recognition.js"&&m==="GET")return new Response(recognition,{headers:{...headers,"Content-Type":"text/javascript; charset=utf-8"}});
   if(!env.DB)fail(503,"Bind D1 database as DB in Worker settings");
   const db=env.DB;await init(db);
   if(path==="/api/projects"){
